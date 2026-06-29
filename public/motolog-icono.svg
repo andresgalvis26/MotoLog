@@ -1,0 +1,63 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img">
+  <title>MotoLog Ícono</title>
+  <desc>Ícono de MotoLog: cuaderno checklist con moto, fondo verde</desc>
+
+  <!-- Fondo -->
+  <rect width="512" height="512" rx="112" fill="#1D9E75"/>
+
+  <!-- Cuaderno sombra -->
+  <rect x="88" y="108" width="228" height="292" rx="22" fill="white" opacity="0.18"/>
+  <!-- Cuaderno principal -->
+  <rect x="102" y="88" width="228" height="292" rx="22" fill="white" opacity="0.95"/>
+
+  <!-- Espiral izquierda -->
+  <line x1="102" y1="88" x2="102" y2="380" stroke="#1D9E75" stroke-width="14" opacity="0.35"/>
+  <circle cx="102" cy="116" r="11" fill="#1D9E75" opacity="0.5"/>
+  <circle cx="102" cy="152" r="11" fill="#1D9E75" opacity="0.5"/>
+  <circle cx="102" cy="188" r="11" fill="#1D9E75" opacity="0.5"/>
+  <circle cx="102" cy="224" r="11" fill="#1D9E75" opacity="0.5"/>
+  <circle cx="102" cy="260" r="11" fill="#1D9E75" opacity="0.5"/>
+  <circle cx="102" cy="296" r="11" fill="#1D9E75" opacity="0.5"/>
+  <circle cx="102" cy="332" r="11" fill="#1D9E75" opacity="0.5"/>
+  <circle cx="102" cy="368" r="11" fill="#1D9E75" opacity="0.5"/>
+
+  <!-- Item 1: SOAT ✓ -->
+  <rect x="128" y="118" width="44" height="44" rx="8" fill="none" stroke="#1D9E75" stroke-width="6"/>
+  <path d="M136 140 L146 152 L166 122" stroke="#1D9E75" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect x="184" y="130" width="118" height="12" rx="6" fill="#085041" opacity="0.2"/>
+
+  <!-- Item 2: Rev. Técnica ✓ -->
+  <rect x="128" y="180" width="44" height="44" rx="8" fill="none" stroke="#1D9E75" stroke-width="6"/>
+  <path d="M136 202 L146 214 L166 184" stroke="#1D9E75" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect x="184" y="192" width="90" height="12" rx="6" fill="#085041" opacity="0.2"/>
+
+  <!-- Item 3: Mantenimiento ✗ pendiente -->
+  <rect x="128" y="242" width="44" height="44" rx="8" fill="#F0997B" stroke="#D85A30" stroke-width="6"/>
+  <path d="M138 252 L162 276 M162 252 L138 276" stroke="white" stroke-width="6" stroke-linecap="round"/>
+  <rect x="184" y="254" width="104" height="12" rx="6" fill="#085041" opacity="0.2"/>
+
+  <!-- Item 4: vacío -->
+  <rect x="128" y="304" width="44" height="44" rx="8" fill="none" stroke="#1D9E75" stroke-width="6" opacity="0.35"/>
+  <rect x="184" y="316" width="70" height="12" rx="6" fill="#085041" opacity="0.12"/>
+
+  <!-- MOTO superpuesta abajo a la derecha -->
+  <!-- Sombra bajo ruedas -->
+  <ellipse cx="380" cy="426" rx="80" ry="16" fill="#085041" opacity="0.2"/>
+
+  <!-- Rueda trasera -->
+  <circle cx="322" cy="418" r="54" fill="none" stroke="white" stroke-width="12"/>
+  <circle cx="322" cy="418" r="16" fill="white"/>
+
+  <!-- Rueda delantera -->
+  <circle cx="432" cy="418" r="54" fill="none" stroke="white" stroke-width="12"/>
+  <circle cx="432" cy="418" r="16" fill="white"/>
+
+  <!-- Chasis -->
+  <path d="M328 410 L352 320 L390 320 L418 348 L428 410" fill="none" stroke="white" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Asiento -->
+  <path d="M344 334 L390 320" fill="none" stroke="white" stroke-width="18" stroke-linecap="round"/>
+  <!-- Manubrio -->
+  <path d="M418 348 L442 320 L454 328" fill="none" stroke="white" stroke-width="10" stroke-linecap="round"/>
+  <!-- Motor -->
+  <rect x="354" y="332" width="48" height="40" rx="8" fill="white" opacity="0.88"/>
+</svg>

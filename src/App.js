@@ -1,24 +1,58 @@
-import logo from './logo.svg';
-import './App.css';
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import Home from './components/Home';
+
+// Motorcycle Components
+import MotorcycleList from './components/Motorcycles/MotorcycleList';
+import MotorcycleForm from './components/Motorcycles/MotorcycleForm';
+
+// SOAT Components
+import SOATHistory from './components/SOAT/SOATHistory';
+import SOATForm from './components/SOAT/SOATForm';
+
+// Technical Review Components
+import TechnicalReviewHistory from './components/TechnicalReview/TechnicalReviewHistory';
+import TechnicalReviewForm from './components/TechnicalReview/TechnicalReviewForm';
+
+// Maintenance Components
+import MaintenanceHistory from './components/Maintenance/MaintenanceHistory';
+import MaintenanceForm from './components/Maintenance/MaintenanceForm';
 
 function App() {
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <Router>
+      <div className="min-h-screen flex flex-col transition-colors duration-300">
+        <Navbar />
+        <main className="container mx-auto flex-1 w-full px-4 py-6 md:px-5 md:py-8">
+          <Routes>
+            <Route path="/" element={<Home />} />
+            
+            {/* Motorcycle Routes */}
+            <Route path="/motorcycles" element={<MotorcycleList />} />
+            <Route path="/motorcycles/new" element={<MotorcycleForm />} />
+            <Route path="/motorcycles/edit/:plate" element={<MotorcycleForm />} />
+            
+            {/* SOAT Routes */}
+            <Route path="/soat" element={<SOATHistory />} />
+            <Route path="/soat/new" element={<SOATForm />} />
+            <Route path="/soat/edit/:id" element={<SOATForm />} />
+
+            {/* Technical Review Routes */}
+            <Route path="/technical-review" element={<TechnicalReviewHistory />} />
+            <Route path="/technical-review/new" element={<TechnicalReviewForm />} />
+            <Route path="/technical-review/edit/:id" element={<TechnicalReviewForm />} />
+
+            {/* Maintenance Routes */}
+            <Route path="/maintenance" element={<MaintenanceHistory />} />
+            <Route path="/maintenance/new" element={<MaintenanceForm />} />
+            <Route path="/maintenance/edit/:id" element={<MaintenanceForm />} />
+          </Routes>
+        </main>
+        <Footer />
+      </div>
+    </Router>
   );
 }
 
