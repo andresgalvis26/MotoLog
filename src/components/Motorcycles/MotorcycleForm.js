@@ -13,6 +13,8 @@ const MotorcycleForm = () => {
     plate: '',
     photoUrl: '',
   });
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef(null);
@@ -43,6 +45,12 @@ const MotorcycleForm = () => {
     }
   }, [plate, navigate]);
 
+  useEffect(() => {
+    return () => {
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+    };
+  }, [photoPreview]);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setMotorcycle(prev => ({ ...prev, [name]: value }));
@@ -61,15 +69,16 @@ const MotorcycleForm = () => {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setMotorcycle(prev => ({ ...prev, photoUrl: reader.result }));
-    };
-    reader.readAsDataURL(file);
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
   };
 
   const handleRemovePhoto = () => {
     setMotorcycle(prev => ({ ...prev, photoUrl: '' }));
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoFile(null);
+    setPhotoPreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -89,7 +98,8 @@ const MotorcycleForm = () => {
           brand: motorcycle.brand,
           model: motorcycle.model,
           color: motorcycle.color || null,
-          photoUrl: motorcycle.photoUrl || null,
+          photoFile: photoFile || null,
+          removePhoto: !motorcycle.photoUrl && !photoFile,
         });
         Swal.fire('Éxito', 'Motocicleta actualizada.', 'success');
       } else {
@@ -98,7 +108,7 @@ const MotorcycleForm = () => {
           brand: motorcycle.brand,
           model: motorcycle.model,
           color: motorcycle.color || null,
-          photoUrl: motorcycle.photoUrl || null,
+          photoFile: photoFile || null,
         });
         Swal.fire('Éxito', 'Motocicleta agregada.', 'success');
       }
@@ -110,6 +120,8 @@ const MotorcycleForm = () => {
       setSaving(false);
     }
   };
+
+  const displayPhoto = photoPreview || motorcycle.photoUrl;
 
   if (loading) {
     return <FormSkeleton />;
@@ -244,10 +256,10 @@ const MotorcycleForm = () => {
               <p className="mt-1 text-sm text-slate-500">Una imagen te ayuda a distinguirla al instante dentro de la flota.</p>
             </div>
 
-            {motorcycle.photoUrl ? (
+            {displayPhoto ? (
               <div className="relative overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm">
                 <img
-                  src={motorcycle.photoUrl}
+                  src={displayPhoto}
                   alt="Vista previa"
                   className="h-72 w-full object-cover"
                 />

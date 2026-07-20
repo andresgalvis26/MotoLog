@@ -14,6 +14,7 @@ const SOATForm = () => {
     fileName: '',
     fileUrl: '',
   });
+  const [file, setFile] = useState(null);
   const [motorcycles, setMotorcycles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -54,26 +55,20 @@ const SOATForm = () => {
   };
 
   const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const f = e.target.files[0];
+    if (!f) return;
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (f.size > 5 * 1024 * 1024) {
       Swal.fire('Error', 'El archivo no debe superar los 5 MB.', 'error');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setSoatRecord(prev => ({
-        ...prev,
-        fileName: file.name,
-        fileUrl: reader.result,
-      }));
-    };
-    reader.readAsDataURL(file);
+    setFile(f);
+    setSoatRecord(prev => ({ ...prev, fileName: f.name }));
   };
 
   const handleRemoveFile = () => {
+    setFile(null);
     setSoatRecord(prev => ({ ...prev, fileName: '', fileUrl: '' }));
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -90,10 +85,21 @@ const SOATForm = () => {
       setSaving(true);
 
       if (id) {
-        await updateSoatRecord(id, soatRecord);
+        await updateSoatRecord(id, {
+          motorcyclePlate: soatRecord.motorcyclePlate,
+          issueDate: soatRecord.issueDate,
+          expiryDate: soatRecord.expiryDate,
+          file: file || null,
+          removeFile: !soatRecord.fileUrl && !file,
+        });
         Swal.fire('Éxito', 'Registro SOAT actualizado.', 'success');
       } else {
-        await createSoatRecord(soatRecord);
+        await createSoatRecord({
+          motorcyclePlate: soatRecord.motorcyclePlate,
+          issueDate: soatRecord.issueDate,
+          expiryDate: soatRecord.expiryDate,
+          file: file || null,
+        });
         Swal.fire('Éxito', 'Registro SOAT agregado.', 'success');
       }
 

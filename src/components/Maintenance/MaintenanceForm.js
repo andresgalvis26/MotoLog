@@ -33,6 +33,7 @@ const MaintenanceForm = () => {
     fileName: '',
     fileUrl: '',
   });
+  const [file, setFile] = useState(null);
   const [motorcycles, setMotorcycles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -77,26 +78,20 @@ const MaintenanceForm = () => {
   };
 
   const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const f = e.target.files[0];
+    if (!f) return;
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (f.size > 5 * 1024 * 1024) {
       Swal.fire('Error', 'El archivo no debe superar los 5 MB.', 'error');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setRecord(prev => ({
-        ...prev,
-        fileName: file.name,
-        fileUrl: reader.result,
-      }));
-    };
-    reader.readAsDataURL(file);
+    setFile(f);
+    setRecord(prev => ({ ...prev, fileName: f.name }));
   };
 
   const handleRemoveFile = () => {
+    setFile(null);
     setRecord(prev => ({ ...prev, fileName: '', fileUrl: '' }));
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -109,25 +104,26 @@ const MaintenanceForm = () => {
       return;
     }
 
-    const payload = {
-      motorcyclePlate: record.motorcyclePlate,
-      maintenanceType: record.maintenanceType,
-      description: record.description || null,
-      mileage: record.mileage ? parseInt(record.mileage, 10) : null,
-      maintenanceDate: record.maintenanceDate,
-      nextMaintenanceMileage: record.nextMaintenanceMileage ? parseInt(record.nextMaintenanceMileage, 10) : null,
-      cost: record.cost ? parseFloat(record.cost) : null,
-      fileName: record.fileName || null,
-      fileUrl: record.fileUrl || null,
-    };
-
     try {
       setSaving(true);
+
+      const payload = {
+        motorcyclePlate: record.motorcyclePlate,
+        maintenanceType: record.maintenanceType,
+        description: record.description || null,
+        mileage: record.mileage ? parseInt(record.mileage, 10) : null,
+        maintenanceDate: record.maintenanceDate,
+        nextMaintenanceMileage: record.nextMaintenanceMileage ? parseInt(record.nextMaintenanceMileage, 10) : null,
+        cost: record.cost ? parseFloat(record.cost) : null,
+        file: file || null,
+        removeFile: !record.fileUrl && !file,
+      };
 
       if (id) {
         await updateMaintenanceRecord(id, payload);
         Swal.fire('Éxito', 'Registro de mantenimiento actualizado.', 'success');
       } else {
+        delete payload.removeFile;
         await createMaintenanceRecord(payload);
         Swal.fire('Éxito', 'Registro de mantenimiento agregado.', 'success');
       }

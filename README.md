@@ -1,70 +1,265 @@
-# Getting Started with Create React App
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./public/motolog-logo-dark.svg">
+  <img alt="MotoLog" src="./public/motolog-logo-completo.svg" width="360">
+</picture>
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+**MotoLog** es una aplicación web progresiva (PWA) para el registro y control del mantenimiento de motocicletas. Permite gestionar la información de tus motos, el SOAT, la revisión técnico-mecánica y los registros de mantenimiento, todo en un solo lugar con una interfaz moderna, responsiva y con soporte para modo oscuro.
 
-## Available Scripts
+---
 
-In the project directory, you can run:
+## ✨ Características
 
-### `npm start`
+| Funcionalidad | Descripción |
+|---|---|
+| **Gestión de motos** | CRUD completo: registrar, editar, listar y eliminar motocicletas con foto |
+| **Control SOAT** | Registro de pólizas con fechas de emisión y vencimiento, alerta de expiración |
+| **Revisión técnico-mecánica** | Seguimiento de fechas de revisión y próxima revisión |
+| **Historial de mantenimiento** | Registro de tipo, kilometraje, costo, descripción y próxima fecha/km |
+| **Subida de archivos** | Adjunta documentos (fotos, PDFs) a cada registro mediante FormData |
+| **Almacenamiento local** | Los archivos se guardan en el sistema de archivos del servidor (`wwwroot/uploads/`) |
+| **Modo oscuro** | Alternancia entre tema claro y oscuro con persistencia en localStorage |
+| **Diseño responsivo** | Adaptado a dispositivos móviles, tablets y escritorio |
+| **Alertas visuales** | Notificaciones con SweetAlert2 para acciones del usuario |
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+---
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## 🛠 Tecnologías
 
-### `npm test`
+| Tecnología | Versión | Propósito |
+|---|---|---|
+| [React](https://react.dev/) | 19.x | Librería de interfaz de usuario |
+| [React Router](https://reactrouter.com/) | 7.x | Enrutamiento SPA |
+| [Tailwind CSS](https://tailwindcss.com/) | 3.x | Estilos utilitarios |
+| [Recharts](https://recharts.org/) | 3.x | Gráficos y estadísticas |
+| [SweetAlert2](https://sweetalert2.github.io/) | 11.x | Alertas y diálogos |
+| [Lucide React](https://lucide.dev/) | 1.x | Iconos SVG |
+| [Create React App](https://create-react-app.dev/) | 5.x | Toolchain y bundler |
+| [PostCSS](https://postcss.org/) + [Autoprefixer](https://github.com/postcss/autoprefixer) | — | Procesamiento CSS |
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### Backend
 
-### `npm run build`
+| Tecnología | Propósito |
+|---|---|
+| ASP.NET Web API | API RESTful |
+| Entity Framework Core | ORM |
+| FileService | Subida y gestión de archivos en sistema local |
+| PostgreSQL (NeonDB) | Base de datos |
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+> Consulta el [esquema de base de datos](./database-schema.md) para más detalles.
+> El código del backend está en el proyecto [FelipeOS.API](https://github.com/tu-usuario/FelipeOS.API).
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+---
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## 📁 Estructura del proyecto
 
-### `npm run eject`
+```
+MotoLog/
+├── public/                      # Archivos estáticos (favicon, logo, manifest)
+│   ├── index.html
+│   ├── manifest.json
+│   ├── motolog-logo-completo.svg
+│   ├── motolog-icono.svg
+│   └── motolog-logo-dark.svg
+├── src/
+│   ├── components/              # Componentes de React
+│   │   ├── ui/                  # Componentes genéricos (Skeleton)
+│   │   ├── Home.js              # Página principal
+│   │   ├── Navbar.js            # Barra de navegación
+│   │   ├── Footer.js            # Pie de página
+│   │   ├── Motorcycles/         # CRUD de motocicletas
+│   │   ├── SOAT/                # CRUD de SOAT
+│   │   ├── TechnicalReview/     # CRUD de revisión técnico-mecánica
+│   │   └── Maintenance/         # CRUD de mantenimiento
+│   ├── hooks/                   # Custom hooks
+│   │   └── useTheme.js          # Hook de modo oscuro
+│   ├── services/                # Capa API
+│   │   ├── api.js               # Cliente HTTP (JSON + FormData uploads)
+│   │   ├── motorcycles.js
+│   │   ├── soat.js
+│   │   ├── technicalReview.js
+│   │   └── maintenance.js
+│   ├── utils/                   # Utilidades
+│   │   ├── expiry.js            # Cálculo de vencimientos
+│   │   └── localStorage.js      # Helpers de almacenamiento local
+│   ├── App.js                   # Componente raíz y rutas
+│   ├── App.css
+│   ├── index.js                 # Punto de entrada
+│   └── index.css                # Estilos globales (Tailwind)
+├── .env.development             # Variables de entorno (desarrollo)
+├── .env.production              # Variables de entorno (producción)
+├── package.json
+├── tailwind.config.js
+├── postcss.config.js
+└── database-schema.md           # Esquema de base de datos
+```
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+---
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## 🚀 Requisitos previos
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+- **Node.js** 18.x o superior
+- **npm** 9.x o superior
+- **Backend** FelipeOS.API corriendo (ver README del backend)
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+---
 
-## Learn More
+## ⚙️ Instalación y ejecución
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### 1. Clonar el repositorio
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+```bash
+git clone https://github.com/tu-usuario/motolog.git
+cd motolog
+```
 
-### Code Splitting
+### 2. Instalar dependencias
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+```bash
+npm install
+```
 
-### Analyzing the Bundle Size
+### 3. Configurar variables de entorno
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+El proyecto incluye dos archivos de entorno:
 
-### Making a Progressive Web App
+- `.env.development` — variables para desarrollo local
+- `.env.production` — variables para producción
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+```bash
+# .env.development (por defecto)
+REACT_APP_API_URL=http://localhost:5180/api
 
-### Advanced Configuration
+# .env.production
+REACT_APP_API_URL=https://tu-api-produccion.com/api
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+### 4. Iniciar en modo desarrollo
 
-### Deployment
+```bash
+npm start
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+La aplicación se abrirá automáticamente en [http://localhost:3000](http://localhost:3000).  
+El servidor de desarrollo recarga en caliente ante cualquier cambio y muestra errores de lint en la consola.
 
-### `npm run build` fails to minify
+### 5. Ejecutar tests
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```bash
+npm test
+```
+
+Inicia el corredor de tests en modo interactivo (watch).  
+Integrado con **Jest** y **React Testing Library**.
+
+### 6. Generar build de producción
+
+```bash
+npm run build
+```
+
+Genera los archivos optimizados en la carpeta `build/`, listos para desplegar.
+
+---
+
+## 🌐 Variables de entorno
+
+| Variable | Descripción | Valor por defecto |
+|---|---|---|
+| `REACT_APP_API_URL` | URL base de la API REST | `http://localhost:5180/api` |
+
+> Las variables de entorno se cargan automáticamente según el entorno (`development` o `production`).
+
+---
+
+## 📜 Scripts disponibles
+
+| Script | Comando | Descripción |
+|---|---|---|
+| `start` | `npm start` | Inicia servidor de desarrollo en :3000 |
+| `build` | `npm run build` | Genera build de producción en `build/` |
+| `test` | `npm test` | Ejecuta tests en modo interactivo |
+| `eject` | `npm run eject` | Expone la configuración de CRA (irreversible) |
+
+---
+
+## 🧭 Rutas de la aplicación
+
+| Ruta | Componente | Descripción |
+|---|---|---|
+| `/` | `Home` | Página principal con resumen |
+| `/motorcycles` | `MotorcycleList` | Listado de motocicletas |
+| `/motorcycles/new` | `MotorcycleForm` | Registrar nueva moto |
+| `/motorcycles/edit/:plate` | `MotorcycleForm` | Editar moto por placa |
+| `/soat` | `SOATHistory` | Historial de SOAT |
+| `/soat/new` | `SOATForm` | Registrar nuevo SOAT |
+| `/soat/edit/:id` | `SOATForm` | Editar registro SOAT |
+| `/technical-review` | `TechnicalReviewHistory` | Historial de revisiones |
+| `/technical-review/new` | `TechnicalReviewForm` | Nueva revisión |
+| `/technical-review/edit/:id` | `TechnicalReviewForm` | Editar revisión |
+| `/maintenance` | `MaintenanceHistory` | Historial de mantenimiento |
+| `/maintenance/new` | `MaintenanceForm` | Nuevo mantenimiento |
+| `/maintenance/edit/:id` | `MaintenanceForm` | Editar mantenimiento |
+
+---
+
+## 📁 Subida de archivos — Flujo de datos
+
+El sistema de archivos funciona con **multipart/form-data** (FormData), no con base64 incrustado en JSON:
+
+```
+Usuario selecciona archivo
+  → React almacena el File object en estado
+  → Al enviar el formulario, se construye un FormData con los campos + archivo
+  → Se envía como multipart/form-data a la API
+  → El backend (FileService) guarda el archivo en wwwroot/uploads/{entidad}/
+  → La BD almacena solo la ruta relativa (ej: /uploads/soat/uuid.pdf)
+  → La API devuelve la URL absoluta (ej: http://localhost:5180/uploads/soat/uuid.pdf)
+  → El frontend muestra la imagen o abre el PDF directamente desde esa URL
+```
+
+### Entidades con archivos
+
+| Entidad | Subcarpeta en `uploads/` | Tipo de archivo | Límite |
+|---|---|---|---|
+| Motorcycles | `motorcycles/{plate}/` | Imágenes (`image/*`) | 5 MB |
+| SOAT | `soat/` | PDF o imágenes (`.pdf, image/*`) | 5 MB |
+| Technical Review | `technical-review/` | PDF o imágenes (`.pdf, image/*`) | 5 MB |
+| Maintenance | `maintenance/` | PDF o imágenes (`.pdf, image/*`) | 5 MB |
+
+---
+
+## 🗄 Backend
+
+MotoLog consume una **API RESTful** construida con **ASP.NET Web API** (`.NET 10`) y conectada a una base de datos **PostgreSQL** en **NeonDB**.
+
+El proyecto backend es **FelipeOS.API** y contiene:
+
+- Controladores REST para cada entidad (`Motorcycles`, `SOAT`, `TechnicalReview`, `Maintenance`)
+- `FileService` para gestión de archivos en `wwwroot/uploads/`
+- Autenticación JWT
+- Documentación Swagger
+- Módulo de scraping de fútbol
+
+El esquema de base de datos incluye las siguientes tablas:
+
+- `motorcycles` — Motocicletas
+- `soat_records` — Registros SOAT
+- `technical_review_records` — Revisiones técnico-mecánicas
+- `maintenance_records` — Registros de mantenimiento
+
+Para más detalles, consulta:
+- [`database-schema.md`](./database-schema.md) — Esquema de la base de datos
+- [`motolog-guia-assets.md`](./motolog-guia-assets.md) — Guía de assets del logo
+
+---
+
+## 🎨 Assets del logo
+
+El proyecto incluye assets del logotipo en formato SVG listos para usar en web, PWA y stores.  
+Consulta la [guía de assets](./motolog-guia-assets.md) para tamaños, colores y restricciones de uso.
+
+---
+
+## 📄 Licencia
+
+Este proyecto es de uso privado. Todos los derechos reservados.

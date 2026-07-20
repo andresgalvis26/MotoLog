@@ -14,6 +14,7 @@ const TechnicalReviewForm = () => {
     fileName: '',
     fileUrl: '',
   });
+  const [file, setFile] = useState(null);
   const [motorcycles, setMotorcycles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -54,26 +55,20 @@ const TechnicalReviewForm = () => {
   };
 
   const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const f = e.target.files[0];
+    if (!f) return;
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (f.size > 5 * 1024 * 1024) {
       Swal.fire('Error', 'El archivo no debe superar los 5 MB.', 'error');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setReviewRecord(prev => ({
-        ...prev,
-        fileName: file.name,
-        fileUrl: reader.result,
-      }));
-    };
-    reader.readAsDataURL(file);
+    setFile(f);
+    setReviewRecord(prev => ({ ...prev, fileName: f.name }));
   };
 
   const handleRemoveFile = () => {
+    setFile(null);
     setReviewRecord(prev => ({ ...prev, fileName: '', fileUrl: '' }));
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -90,10 +85,21 @@ const TechnicalReviewForm = () => {
       setSaving(true);
 
       if (id) {
-        await updateTechnicalReviewRecord(id, reviewRecord);
+        await updateTechnicalReviewRecord(id, {
+          motorcyclePlate: reviewRecord.motorcyclePlate,
+          reviewDate: reviewRecord.reviewDate,
+          nextReviewDate: reviewRecord.nextReviewDate,
+          file: file || null,
+          removeFile: !reviewRecord.fileUrl && !file,
+        });
         Swal.fire('Éxito', 'Revisión técnico-mecánica actualizada.', 'success');
       } else {
-        await createTechnicalReviewRecord(reviewRecord);
+        await createTechnicalReviewRecord({
+          motorcyclePlate: reviewRecord.motorcyclePlate,
+          reviewDate: reviewRecord.reviewDate,
+          nextReviewDate: reviewRecord.nextReviewDate,
+          file: file || null,
+        });
         Swal.fire('Éxito', 'Revisión técnico-mecánica agregada.', 'success');
       }
 
