@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Wrench, Bike, Calendar, Gauge, DollarSign, FileText, ArrowLeft, Save, Paperclip, X } from 'lucide-react';
+import { Wrench, Bike, Calendar, Gauge, DollarSign, FileText, ArrowLeft, Save, Paperclip, X, CheckCircle2 } from 'lucide-react';
 import { fetchMaintenanceRecordById, createMaintenanceRecord, updateMaintenanceRecord } from '../../services/maintenance';
 import { fetchMotorcycles } from '../../services/motorcycles';
 import Swal from 'sweetalert2';
@@ -29,6 +29,7 @@ const MaintenanceForm = () => {
     mileage: '',
     maintenanceDate: '',
     nextMaintenanceMileage: '',
+    nextMaintenanceCompleted: false,
     cost: '',
     fileName: '',
     fileUrl: '',
@@ -57,6 +58,7 @@ const MaintenanceForm = () => {
             mileage: existing.mileage != null ? existing.mileage.toString() : '',
             maintenanceDate: existing.maintenanceDate,
             nextMaintenanceMileage: existing.nextMaintenanceMileage != null ? existing.nextMaintenanceMileage.toString() : '',
+            nextMaintenanceCompleted: Boolean(existing.nextMaintenanceCompleted),
             cost: existing.cost != null ? existing.cost.toString() : '',
             fileName: existing.fileName || '',
             fileUrl: existing.fileUrl || '',
@@ -73,8 +75,23 @@ const MaintenanceForm = () => {
   }, [id, navigate]);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setRecord(prev => ({ ...prev, [name]: value }));
+    const { name, value, type, checked } = e.target;
+
+    setRecord((prev) => {
+      if (type === 'checkbox') {
+        return { ...prev, [name]: checked };
+      }
+
+      if (name === 'nextMaintenanceMileage') {
+        return {
+          ...prev,
+          [name]: value,
+          nextMaintenanceCompleted: value ? prev.nextMaintenanceCompleted : false,
+        };
+      }
+
+      return { ...prev, [name]: value };
+    });
   };
 
   const handleFileChange = (e) => {
@@ -114,6 +131,7 @@ const MaintenanceForm = () => {
         mileage: record.mileage ? parseInt(record.mileage, 10) : null,
         maintenanceDate: record.maintenanceDate,
         nextMaintenanceMileage: record.nextMaintenanceMileage ? parseInt(record.nextMaintenanceMileage, 10) : null,
+        nextMaintenanceCompleted: Boolean(record.nextMaintenanceMileage) && record.nextMaintenanceCompleted,
         cost: record.cost ? parseFloat(record.cost) : null,
         file: file || null,
         removeFile: !record.fileUrl && !file,
@@ -261,6 +279,21 @@ const MaintenanceForm = () => {
               </div>
             </div>
 
+            <label className={`flex items-start gap-3 rounded-2xl border px-4 py-3 transition-colors ${record.nextMaintenanceMileage ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-50 opacity-70'}`}>
+              <input
+                type="checkbox"
+                name="nextMaintenanceCompleted"
+                checked={record.nextMaintenanceCompleted}
+                onChange={handleChange}
+                disabled={!record.nextMaintenanceMileage}
+                className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span>
+                <span className="block text-sm font-semibold text-slate-700">Control realizado</span>
+                <span className="mt-1 block text-xs text-slate-500">Márcalo cuando ya atendiste ese próximo control programado.</span>
+              </span>
+            </label>
+
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
                 <label className="module-label" htmlFor="maintenanceDate">
@@ -357,6 +390,17 @@ const MaintenanceForm = () => {
                 <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
                   <span>Fecha</span>
                   <span className="font-semibold text-white">{record.maintenanceDate || '-'}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+                  <span>Próximo control</span>
+                  <span className="font-semibold text-white">{record.nextMaintenanceMileage ? `${record.nextMaintenanceMileage} km` : '-'}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+                  <span>Estado</span>
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-white">
+                    <CheckCircle2 className={`h-4 w-4 ${record.nextMaintenanceCompleted ? 'text-emerald-400' : 'text-slate-500'}`} />
+                    {record.nextMaintenanceMileage ? (record.nextMaintenanceCompleted ? 'Realizado' : 'Pendiente') : 'Sin programar'}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span>Costo</span>

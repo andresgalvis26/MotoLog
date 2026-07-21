@@ -205,7 +205,7 @@ function Home() {
           .slice(0, 6);
 
         const maintenanceAlerts = maintenanceRecords
-          .filter((record) => record.nextMaintenanceMileage != null)
+          .filter((record) => record.nextMaintenanceMileage != null && !record.nextMaintenanceCompleted)
           .sort((a, b) => a.nextMaintenanceMileage - b.nextMaintenanceMileage)
           .slice(0, 4)
           .map((record) => ({

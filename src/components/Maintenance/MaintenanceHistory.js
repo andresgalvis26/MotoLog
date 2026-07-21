@@ -108,8 +108,8 @@ const MaintenanceHistory = () => {
   };
 
   const sortedRecords = [...records].sort((a, b) => {
-    const aPriority = a.nextMaintenanceMileage != null ? 0 : 1;
-    const bPriority = b.nextMaintenanceMileage != null ? 0 : 1;
+    const aPriority = a.nextMaintenanceMileage != null && !a.nextMaintenanceCompleted ? 0 : 1;
+    const bPriority = b.nextMaintenanceMileage != null && !b.nextMaintenanceCompleted ? 0 : 1;
 
     if (aPriority !== bPriority) return aPriority - bPriority;
 
@@ -122,7 +122,7 @@ const MaintenanceHistory = () => {
 
   const filteredRecords = sortedRecords.filter((record) => {
     if (filter === 'all') return true;
-    if (filter === 'scheduled') return record.nextMaintenanceMileage != null;
+    if (filter === 'scheduled') return record.nextMaintenanceMileage != null && !record.nextMaintenanceCompleted;
     if (filter === 'attachment') return Boolean(record.fileName && record.fileUrl);
     if (filter === 'cost') return record.cost != null;
     return true;
@@ -218,7 +218,9 @@ const MaintenanceHistory = () => {
                       <div className="mt-2 flex flex-wrap gap-2">
                         <span className="soft-chip bg-orange-100 text-orange-700">{record.maintenanceType}</span>
                         {record.nextMaintenanceMileage != null && (
-                          <span className="soft-chip bg-blue-100 text-blue-700">Proximo control</span>
+                          <span className={`soft-chip ${record.nextMaintenanceCompleted ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}`}>
+                            {record.nextMaintenanceCompleted ? 'Control realizado' : 'Proximo control'}
+                          </span>
                         )}
                       </div>
                     </div>
@@ -231,6 +233,7 @@ const MaintenanceHistory = () => {
                     </div>
                     {record.mileage != null && <div className="detail-row"><Gauge className="h-4 w-4 text-slate-400" /><span><strong>Kilometraje:</strong> {record.mileage} km</span></div>}
                     {record.nextMaintenanceMileage != null && <div className="detail-row"><Gauge className="h-4 w-4 text-slate-400" /><span><strong>Próximo:</strong> {record.nextMaintenanceMileage} km</span></div>}
+                    {record.nextMaintenanceMileage != null && <div className="detail-row"><Wrench className="h-4 w-4 text-slate-400" /><span><strong>Estado:</strong> {record.nextMaintenanceCompleted ? 'Control realizado' : 'Pendiente'}</span></div>}
                     {record.cost != null && <div className="detail-row"><DollarSign className="h-4 w-4 text-slate-400" /><span><strong>Costo:</strong> {formatCurrency(record.cost)}</span></div>}
                     {record.description && <div className="detail-row items-start"><FileText className="mt-0.5 h-4 w-4 text-slate-400" /><span>{record.description}</span></div>}
                     {hasAttachment && (
