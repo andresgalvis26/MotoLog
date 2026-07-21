@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Wrench, Calendar, Gauge, DollarSign, FileText, Pencil, Trash2, Plus, Paperclip, Eye, Filter } from 'lucide-react';
+import { Wrench, Calendar, Gauge, DollarSign, FileText, Pencil, Trash2, Plus, Paperclip, Eye, Filter, X, ExternalLink } from 'lucide-react';
 import { fetchMaintenanceRecords, deleteMaintenanceRecord } from '../../services/maintenance';
 import { fetchMotorcycles } from '../../services/motorcycles';
 import Swal from 'sweetalert2';
@@ -13,12 +13,15 @@ const FILTERS = [
   { value: 'cost', label: 'Con costo' },
 ];
 
+const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg'];
+
 const MaintenanceHistory = () => {
   const [records, setRecords] = useState([]);
   const [motorcycles, setMotorcycles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [preview, setPreview] = useState({ open: false, url: '', name: '' });
 
   const loadData = async () => {
     try {
@@ -41,14 +44,39 @@ const MaintenanceHistory = () => {
     loadData();
   }, []);
 
+  useEffect(() => {
+    if (!preview.open) return undefined;
+
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setPreview({ open: false, url: '', name: '' });
+      }
+    };
+
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [preview.open]);
+
   const getMotorcycleLabel = (plate) => {
     const moto = motorcycles.find(m => m.plate === plate);
     return moto ? `${moto.brand} ${moto.model} (${moto.plate})` : plate;
   };
 
-  const viewAttachment = (fileUrl) => {
+  const viewAttachment = (fileUrl, fileName) => {
     if (!fileUrl) return;
-    window.open(fileUrl, '_blank');
+    setPreview({ open: true, url: fileUrl, name: fileName || 'Soporte de mantenimiento' });
+  };
+
+  const closePreview = () => {
+    setPreview({ open: false, url: '', name: '' });
+  };
+
+  const isImageAttachment = (fileUrl, fileName) => {
+    if (!fileUrl) return false;
+    if (fileUrl.startsWith('data:image/')) return true;
+
+    const target = (fileName || fileUrl).toLowerCase();
+    return IMAGE_EXTENSIONS.some((extension) => target.includes(extension));
   };
 
   const handleDelete = (id) => {
@@ -206,7 +234,7 @@ const MaintenanceHistory = () => {
                     {record.cost != null && <div className="detail-row"><DollarSign className="h-4 w-4 text-slate-400" /><span><strong>Costo:</strong> {formatCurrency(record.cost)}</span></div>}
                     {record.description && <div className="detail-row items-start"><FileText className="mt-0.5 h-4 w-4 text-slate-400" /><span>{record.description}</span></div>}
                     {hasAttachment && (
-                      <button onClick={() => viewAttachment(record.fileUrl)} className="flex w-full items-center gap-2 rounded-xl bg-white p-3 text-left transition-colors hover:bg-orange-50">
+                      <button onClick={() => viewAttachment(record.fileUrl, record.fileName)} className="flex w-full items-center gap-2 rounded-xl bg-white p-3 text-left transition-colors hover:bg-orange-50">
                         <Paperclip className="h-4 w-4 shrink-0 text-orange-600" />
                         <span className="flex-1 truncate text-sm font-medium text-slate-700">{record.fileName}</span>
                         <Eye className="h-4 w-4 shrink-0 text-orange-600" />
@@ -230,6 +258,40 @@ const MaintenanceHistory = () => {
           })}
           </div>
         </>
+      )}
+
+      {preview.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm" onClick={closePreview}>
+          <div className="relative w-full max-w-4xl overflow-hidden rounded-[28px] bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 bg-gradient-to-r from-orange-500 to-amber-400 px-5 py-4 text-white">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-100">Vista previa</p>
+                <h3 className="truncate text-base font-semibold md:text-lg">{preview.name}</h3>
+              </div>
+              <button onClick={closePreview} className="rounded-full bg-white/15 p-2 transition-colors hover:bg-white/25" aria-label="Cerrar vista previa">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="max-h-[80vh] overflow-auto bg-slate-100 p-4 md:p-6">
+              {isImageAttachment(preview.url, preview.name) ? (
+                <div className="overflow-hidden rounded-3xl bg-white p-3 shadow-sm">
+                  <img src={preview.url} alt={preview.name} className="max-h-[68vh] w-full rounded-2xl object-contain" />
+                </div>
+              ) : (
+                <div className="flex min-h-[320px] flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center">
+                  <Paperclip className="mb-4 h-10 w-10 text-orange-500" />
+                  <p className="text-lg font-semibold text-slate-800">Vista previa no disponible</p>
+                  <p className="mt-2 max-w-md text-sm text-slate-500">Este archivo no parece ser una imagen. Puedes abrirlo en una pestaña nueva si necesitas revisarlo.</p>
+                  <a href={preview.url} target="_blank" rel="noreferrer" className="module-action-primary mt-6 bg-orange-600 hover:bg-orange-700">
+                    <ExternalLink className="h-4 w-4" />
+                    Abrir archivo
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
