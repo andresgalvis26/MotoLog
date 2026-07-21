@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Calendar, CheckCircle2, XCircle, Pencil, Trash2, Plus, Paperclip, Eye, AlertTriangle } from 'lucide-react';
+import { ShieldCheck, Calendar, CheckCircle2, XCircle, Pencil, Trash2, Plus, Paperclip, Eye, AlertTriangle, X, ExternalLink } from 'lucide-react';
 import { fetchSoatRecords, deleteSoatRecord } from '../../services/soat';
 import { fetchMotorcycles } from '../../services/motorcycles';
 import Swal from 'sweetalert2';
@@ -23,12 +23,15 @@ const FILTERS = [
   { value: 'expired', label: 'Vencidos' },
 ];
 
+const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg'];
+
 const SOATHistory = () => {
   const [soatRecords, setSoatRecords] = useState([]);
   const [motorcycles, setMotorcycles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [preview, setPreview] = useState({ open: false, url: '', name: '' });
 
   const loadData = async () => {
     try {
@@ -51,6 +54,19 @@ const SOATHistory = () => {
     loadData();
   }, []);
 
+  useEffect(() => {
+    if (!preview.open) return undefined;
+
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setPreview({ open: false, url: '', name: '' });
+      }
+    };
+
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [preview.open]);
+
   const getMotorcycleLabel = (plate) => {
     const moto = motorcycles.find(m => m.plate === plate);
     return moto ? `${moto.brand} ${moto.model} (${moto.plate})` : plate;
@@ -60,13 +76,21 @@ const SOATHistory = () => {
     return new Date(expiryDate) >= new Date();
   };
 
-  const viewAttachment = (fileUrl) => {
+  const viewAttachment = (fileUrl, fileName) => {
     if (!fileUrl) return;
-    if (fileUrl.startsWith('data:')) {
-      window.open(fileUrl, '_blank');
-    } else {
-      window.open(fileUrl, '_blank');
-    }
+    setPreview({ open: true, url: fileUrl, name: fileName || 'Soporte SOAT' });
+  };
+
+  const closePreview = () => {
+    setPreview({ open: false, url: '', name: '' });
+  };
+
+  const isImageAttachment = (fileUrl, fileName) => {
+    if (!fileUrl) return false;
+    if (fileUrl.startsWith('data:image/')) return true;
+
+    const target = (fileName || fileUrl).toLowerCase();
+    return IMAGE_EXTENSIONS.some((extension) => target.includes(extension));
   };
 
   const handleDelete = (id) => {
@@ -226,7 +250,7 @@ const SOATHistory = () => {
                     </div>
                     {hasAttachment && (
                       <button
-                        onClick={() => viewAttachment(record.fileUrl)}
+                        onClick={() => viewAttachment(record.fileUrl, record.fileName)}
                         className="flex w-full items-center gap-2 rounded-xl bg-white p-3 text-left transition-colors hover:bg-green-50"
                       >
                         <Paperclip className="h-4 w-4 shrink-0 text-green-600" />
@@ -258,6 +282,40 @@ const SOATHistory = () => {
           })}
           </div>
         </>
+      )}
+
+      {preview.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm" onClick={closePreview}>
+          <div className="relative w-full max-w-4xl overflow-hidden rounded-[28px] bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 bg-gradient-to-r from-green-600 to-emerald-400 px-5 py-4 text-white">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-green-100">Vista previa</p>
+                <h3 className="truncate text-base font-semibold md:text-lg">{preview.name}</h3>
+              </div>
+              <button onClick={closePreview} className="rounded-full bg-white/15 p-2 transition-colors hover:bg-white/25" aria-label="Cerrar vista previa">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="max-h-[80vh] overflow-auto bg-slate-100 p-4 md:p-6">
+              {isImageAttachment(preview.url, preview.name) ? (
+                <div className="overflow-hidden rounded-3xl bg-white p-3 shadow-sm">
+                  <img src={preview.url} alt={preview.name} className="max-h-[68vh] w-full rounded-2xl object-contain" />
+                </div>
+              ) : (
+                <div className="flex min-h-[320px] flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center">
+                  <Paperclip className="mb-4 h-10 w-10 text-green-600" />
+                  <p className="text-lg font-semibold text-slate-800">Vista previa no disponible</p>
+                  <p className="mt-2 max-w-md text-sm text-slate-500">Este archivo no parece ser una imagen. Puedes abrirlo en una pestaña nueva si necesitas revisarlo.</p>
+                  <a href={preview.url} target="_blank" rel="noreferrer" className="module-action-primary mt-6 bg-green-600 hover:bg-green-700">
+                    <ExternalLink className="h-4 w-4" />
+                    Abrir archivo
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
