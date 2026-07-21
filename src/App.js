@@ -1,8 +1,11 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './components/Home';
+import LoginPage from './components/Auth/LoginPage';
+import ProtectedRoute from './components/Auth/ProtectedRoute';
+import { AuthProvider } from './context/AuthContext';
 
 // Motorcycle Components
 import MotorcycleList from './components/Motorcycles/MotorcycleList';
@@ -20,39 +23,51 @@ import TechnicalReviewForm from './components/TechnicalReview/TechnicalReviewFor
 import MaintenanceHistory from './components/Maintenance/MaintenanceHistory';
 import MaintenanceForm from './components/Maintenance/MaintenanceForm';
 
+function AppShell() {
+  return (
+    <div className="min-h-screen flex flex-col transition-colors duration-300">
+      <Navbar />
+      <main className="container mx-auto flex-1 w-full px-4 py-6 md:px-5 md:py-8">
+        <Outlet />
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
 function App() {
   return (
-    <Router>
-      <div className="min-h-screen flex flex-col transition-colors duration-300">
-        <Navbar />
-        <main className="container mx-auto flex-1 w-full px-4 py-6 md:px-5 md:py-8">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            
-            {/* Motorcycle Routes */}
-            <Route path="/motorcycles" element={<MotorcycleList />} />
-            <Route path="/motorcycles/new" element={<MotorcycleForm />} />
-            <Route path="/motorcycles/edit/:plate" element={<MotorcycleForm />} />
-            
-            {/* SOAT Routes */}
-            <Route path="/soat" element={<SOATHistory />} />
-            <Route path="/soat/new" element={<SOATForm />} />
-            <Route path="/soat/edit/:id" element={<SOATForm />} />
+    <AuthProvider>
+      <Router>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
 
-            {/* Technical Review Routes */}
-            <Route path="/technical-review" element={<TechnicalReviewHistory />} />
-            <Route path="/technical-review/new" element={<TechnicalReviewForm />} />
-            <Route path="/technical-review/edit/:id" element={<TechnicalReviewForm />} />
+          <Route element={<ProtectedRoute />}>
+            <Route element={<AppShell />}>
+              <Route path="/" element={<Home />} />
 
-            {/* Maintenance Routes */}
-            <Route path="/maintenance" element={<MaintenanceHistory />} />
-            <Route path="/maintenance/new" element={<MaintenanceForm />} />
-            <Route path="/maintenance/edit/:id" element={<MaintenanceForm />} />
-          </Routes>
-        </main>
-        <Footer />
-      </div>
-    </Router>
+              <Route path="/motorcycles" element={<MotorcycleList />} />
+              <Route path="/motorcycles/new" element={<MotorcycleForm />} />
+              <Route path="/motorcycles/edit/:plate" element={<MotorcycleForm />} />
+
+              <Route path="/soat" element={<SOATHistory />} />
+              <Route path="/soat/new" element={<SOATForm />} />
+              <Route path="/soat/edit/:id" element={<SOATForm />} />
+
+              <Route path="/technical-review" element={<TechnicalReviewHistory />} />
+              <Route path="/technical-review/new" element={<TechnicalReviewForm />} />
+              <Route path="/technical-review/edit/:id" element={<TechnicalReviewForm />} />
+
+              <Route path="/maintenance" element={<MaintenanceHistory />} />
+              <Route path="/maintenance/new" element={<MaintenanceForm />} />
+              <Route path="/maintenance/edit/:id" element={<MaintenanceForm />} />
+            </Route>
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Router>
+    </AuthProvider>
   );
 }
 
