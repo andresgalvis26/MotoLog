@@ -23,7 +23,7 @@ export const updateSoatRecord = (id, data) => {
   formData.append('expiryDate', data.expiryDate);
   formData.append('removeFile', data.removeFile ? 'true' : 'false');
   if (data.file) formData.append('file', data.file);
-  return upload(`/soat/${id}`, formData, 'PUT');
+  return upload(`/soat/${id}`, formData, 'POST');
 };
 
 export const deleteSoatRecord = (id) => del(`/soat/${id}`);

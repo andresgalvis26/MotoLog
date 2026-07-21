@@ -23,7 +23,7 @@ export const updateTechnicalReviewRecord = (id, data) => {
   formData.append('nextReviewDate', data.nextReviewDate);
   formData.append('removeFile', data.removeFile ? 'true' : 'false');
   if (data.file) formData.append('file', data.file);
-  return upload(`/technical-review/${id}`, formData, 'PUT');
+  return upload(`/technical-review/${id}`, formData, 'POST');
 };
 
 export const deleteTechnicalReviewRecord = (id) => del(`/technical-review/${id}`);

@@ -20,7 +20,7 @@ export const updateMotorcycle = (plate, data) => {
   if (data.color) formData.append('color', data.color);
   formData.append('removePhoto', data.removePhoto ? 'true' : 'false');
   if (data.photoFile) formData.append('photo', data.photoFile);
-  return upload(`/motorcycles/${encodeURIComponent(plate)}`, formData, 'PUT');
+  return upload(`/motorcycles/${encodeURIComponent(plate)}`, formData, 'POST');
 };
 
 export const deleteMotorcycle = (plate) => del(`/motorcycles/${encodeURIComponent(plate)}`);

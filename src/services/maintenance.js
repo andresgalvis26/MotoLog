@@ -31,7 +31,7 @@ export const updateMaintenanceRecord = (id, data) => {
   if (data.cost != null) formData.append('cost', data.cost.toString());
   formData.append('removeFile', data.removeFile ? 'true' : 'false');
   if (data.file) formData.append('file', data.file);
-  return upload(`/maintenance/${id}`, formData, 'PUT');
+  return upload(`/maintenance/${id}`, formData, 'POST');
 };
 
 export const deleteMaintenanceRecord = (id) => del(`/maintenance/${id}`);
