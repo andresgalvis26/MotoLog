@@ -14,8 +14,9 @@
 | **Gestión de motos** | CRUD completo: registrar, editar, listar y eliminar motocicletas con foto |
 | **Control SOAT** | Registro de pólizas con fechas de emisión y vencimiento, alerta de expiración |
 | **Revisión técnico-mecánica** | Seguimiento de fechas de revisión y próxima revisión |
-| **Historial de mantenimiento** | Registro de tipo, kilometraje, costo, descripción y próxima fecha/km |
+| **Historial de mantenimiento** | Registro de tipo, kilometraje, costo, descripción y próximo control con estado pendiente/realizado |
 | **Subida de archivos** | Adjunta documentos (fotos, PDFs) a cada registro mediante FormData |
+| **Autenticación** | Inicio de sesión con JWT y protección de rutas privadas |
 | **Almacenamiento local** | Los archivos se guardan en el sistema de archivos del servidor (`wwwroot/uploads/`) |
 | **Modo oscuro** | Alternancia entre tema claro y oscuro con persistencia en localStorage |
 | **Diseño responsivo** | Adaptado a dispositivos móviles, tablets y escritorio |
@@ -63,6 +64,7 @@ MotoLog/
 ├── src/
 │   ├── components/              # Componentes de React
 │   │   ├── ui/                  # Componentes genéricos (Skeleton)
+│   │   ├── Auth/                # Login y protección de rutas
 │   │   ├── Home.js              # Página principal
 │   │   ├── Navbar.js            # Barra de navegación
 │   │   ├── Footer.js            # Pie de página
@@ -70,10 +72,13 @@ MotoLog/
 │   │   ├── SOAT/                # CRUD de SOAT
 │   │   ├── TechnicalReview/     # CRUD de revisión técnico-mecánica
 │   │   └── Maintenance/         # CRUD de mantenimiento
+│   ├── context/
+│   │   └── AuthContext.js       # Sesión JWT y persistencia local
 │   ├── hooks/                   # Custom hooks
 │   │   └── useTheme.js          # Hook de modo oscuro
 │   ├── services/                # Capa API
 │   │   ├── api.js               # Cliente HTTP (JSON + FormData uploads)
+│   │   ├── auth.js              # Login contra backend
 │   │   ├── motorcycles.js
 │   │   ├── soat.js
 │   │   ├── technicalReview.js
@@ -130,7 +135,7 @@ El proyecto incluye dos archivos de entorno:
 REACT_APP_API_URL=http://localhost:5180/api
 
 # .env.production
-REACT_APP_API_URL=https://tu-api-produccion.com/api
+REACT_APP_API_URL=https://felipeos-api.runasp.net/api
 ```
 
 ### 4. Iniciar en modo desarrollo
@@ -150,6 +155,8 @@ npm test
 
 Inicia el corredor de tests en modo interactivo (watch).  
 Integrado con **Jest** y **React Testing Library**.
+
+> Actualmente `src/App.test.js` sigue siendo el scaffold por defecto de Create React App y no valida el flujo real de MotoLog. Para verificar cambios funcionales, usa preferiblemente `npm run build`.
 
 ### 6. Generar build de producción
 
@@ -182,11 +189,24 @@ Genera los archivos optimizados en la carpeta `build/`, listos para desplegar.
 
 ---
 
+## 🔐 Autenticación y acceso
+
+MotoLog ya no expone el panel principal de forma pública.
+
+- La ruta pública principal es `/login`
+- El resto de páginas se montan dentro de `ProtectedRoute`
+- La sesión se guarda en `localStorage` bajo la clave `motolog-auth`
+- `src/services/api.js` adjunta automáticamente `Authorization: Bearer ...`
+- El frontend espera que `POST /api/auth/login` devuelva `token` y `expiration`
+
+---
+
 ## 🧭 Rutas de la aplicación
 
 | Ruta | Componente | Descripción |
 |---|---|---|
-| `/` | `Home` | Página principal con resumen |
+| `/login` | `LoginPage` | Pantalla pública de inicio de sesión |
+| `/` | `Home` | Dashboard privado con resumen |
 | `/motorcycles` | `MotorcycleList` | Listado de motocicletas |
 | `/motorcycles/new` | `MotorcycleForm` | Registrar nueva moto |
 | `/motorcycles/edit/:plate` | `MotorcycleForm` | Editar moto por placa |
@@ -214,7 +234,7 @@ Usuario selecciona archivo
   → El backend (FileService) guarda el archivo en wwwroot/uploads/{entidad}/
   → La BD almacena solo la ruta relativa (ej: /uploads/soat/uuid.pdf)
   → La API devuelve la URL absoluta (ej: http://localhost:5180/uploads/soat/uuid.pdf)
-  → El frontend muestra la imagen o abre el PDF directamente desde esa URL
+  → El frontend muestra la imagen en modal o abre el archivo desde esa URL
 ```
 
 ### Entidades con archivos
@@ -225,6 +245,17 @@ Usuario selecciona archivo
 | SOAT | `soat/` | PDF o imágenes (`.pdf, image/*`) | 5 MB |
 | Technical Review | `technical-review/` | PDF o imágenes (`.pdf, image/*`) | 5 MB |
 | Maintenance | `maintenance/` | PDF o imágenes (`.pdf, image/*`) | 5 MB |
+
+Las vistas históricas de SOAT, revisión técnico-mecánica y mantenimiento usan un modal de vista previa para imágenes y dejan un botón de apertura externa como fallback para archivos no previsualizables.
+
+---
+
+## 🛠 Reglas de mantenimiento
+
+- `nextMaintenanceMileage` define si existe un próximo control programado.
+- `nextMaintenanceCompleted` indica si ese próximo control ya fue atendido.
+- Si no hay próximo kilometraje, el estado debe considerarse no programado.
+- El dashboard y los filtros de mantenimiento deben ignorar controles ya marcados como realizados.
 
 ---
 
@@ -239,6 +270,12 @@ El proyecto backend es **FelipeOS.API** y contiene:
 - Autenticación JWT
 - Documentación Swagger
 - Módulo de scraping de fútbol
+
+Notas útiles del backend para este frontend:
+
+- Los endpoints MotoLog están protegidos con JWT.
+- Las actualizaciones de MotoLog usan `POST` con `multipart/form-data`, no `PUT`.
+- El endpoint de login esperado por el frontend es `POST /api/auth/login`.
 
 El esquema de base de datos incluye las siguientes tablas:
 
