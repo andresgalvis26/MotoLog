@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ShieldCheck, Bike, Calendar, ArrowLeft, Save, Paperclip, X } from 'lucide-react';
+import { ShieldCheck, Bike, ArrowLeft, Save, Paperclip, X } from 'lucide-react';
 import { fetchSoatRecordById, createSoatRecord, updateSoatRecord } from '../../services/soat';
 import { fetchMotorcycles } from '../../services/motorcycles';
 import Swal from 'sweetalert2';
 import { FormSkeleton } from '../ui/Skeleton';
+import DateInput from '../ui/DateInput';
 
 const SOATForm = () => {
   const [soatRecord, setSoatRecord] = useState({
@@ -167,19 +168,13 @@ const SOATForm = () => {
                 <label className="module-label" htmlFor="issueDate">
                   Fecha de Emisión
                 </label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input type="date" id="issueDate" name="issueDate" value={soatRecord.issueDate} onChange={handleChange} className="module-input-with-icon" required />
-                </div>
+                <DateInput id="issueDate" name="issueDate" value={soatRecord.issueDate} onChange={handleChange} required />
               </div>
               <div>
                 <label className="module-label" htmlFor="expiryDate">
                 Fecha de Vencimiento
                 </label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input type="date" id="expiryDate" name="expiryDate" value={soatRecord.expiryDate} onChange={handleChange} className="module-input-with-icon" required />
-                </div>
+                <DateInput id="expiryDate" name="expiryDate" value={soatRecord.expiryDate} onChange={handleChange} required />
               </div>
             </div>
 

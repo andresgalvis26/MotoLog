@@ -236,13 +236,15 @@ const MaintenanceHistory = () => {
                     {record.nextMaintenanceMileage != null && <div className="detail-row"><Wrench className="h-4 w-4 text-slate-400" /><span><strong>Estado:</strong> {record.nextMaintenanceCompleted ? 'Control realizado' : 'Pendiente'}</span></div>}
                     {record.cost != null && <div className="detail-row"><DollarSign className="h-4 w-4 text-slate-400" /><span><strong>Costo:</strong> {formatCurrency(record.cost)}</span></div>}
                     {record.description && <div className="detail-row items-start"><FileText className="mt-0.5 h-4 w-4 text-slate-400" /><span>{record.description}</span></div>}
-                    {hasAttachment && (
-                      <button onClick={() => viewAttachment(record.fileUrl, record.fileName)} className="flex w-full items-center gap-2 rounded-xl bg-white p-3 text-left transition-colors hover:bg-orange-50">
-                        <Paperclip className="h-4 w-4 shrink-0 text-orange-600" />
-                        <span className="flex-1 truncate text-sm font-medium text-slate-700">{record.fileName}</span>
-                        <Eye className="h-4 w-4 shrink-0 text-orange-600" />
-                      </button>
-                    )}
+                    <button
+                      onClick={() => hasAttachment ? viewAttachment(record.fileUrl, record.fileName) : undefined}
+                      disabled={!hasAttachment}
+                      className={`flex w-full items-center gap-2 rounded-xl p-3 text-left transition-colors ${hasAttachment ? 'bg-white hover:bg-orange-50' : 'pointer-events-none invisible'}`}
+                    >
+                      <Paperclip className="h-4 w-4 shrink-0 text-orange-600" />
+                      <span className="flex-1 truncate text-sm font-medium text-slate-700">{hasAttachment ? record.fileName : ''}</span>
+                      <Eye className="h-4 w-4 shrink-0 text-orange-600" />
+                    </button>
                   </div>
 
                   <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">

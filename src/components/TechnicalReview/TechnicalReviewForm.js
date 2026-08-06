@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ClipboardCheck, Bike, Calendar, ArrowLeft, Save, Paperclip, X } from 'lucide-react';
+import { ClipboardCheck, Bike, ArrowLeft, Save, Paperclip, X } from 'lucide-react';
 import { fetchTechnicalReviewRecordById, createTechnicalReviewRecord, updateTechnicalReviewRecord } from '../../services/technicalReview';
 import { fetchMotorcycles } from '../../services/motorcycles';
 import Swal from 'sweetalert2';
 import { FormSkeleton } from '../ui/Skeleton';
+import DateInput from '../ui/DateInput';
 
 const TechnicalReviewForm = () => {
   const [reviewRecord, setReviewRecord] = useState({
@@ -167,19 +168,13 @@ const TechnicalReviewForm = () => {
                 <label className="module-label" htmlFor="reviewDate">
                   Fecha de Revisión
                 </label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input type="date" id="reviewDate" name="reviewDate" value={reviewRecord.reviewDate} onChange={handleChange} className="module-input-with-icon" required />
-                </div>
+                <DateInput id="reviewDate" name="reviewDate" value={reviewRecord.reviewDate} onChange={handleChange} required />
               </div>
               <div>
                 <label className="module-label" htmlFor="nextReviewDate">
                 Próxima Revisión
                 </label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input type="date" id="nextReviewDate" name="nextReviewDate" value={reviewRecord.nextReviewDate} onChange={handleChange} className="module-input-with-icon" required />
-                </div>
+                <DateInput id="nextReviewDate" name="nextReviewDate" value={reviewRecord.nextReviewDate} onChange={handleChange} required />
               </div>
             </div>
 

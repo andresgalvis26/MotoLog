@@ -104,6 +104,10 @@ code {
     @apply module-input pl-10;
   }
 
+  .date-input-trigger {
+    @apply flex items-center justify-between gap-3 text-left;
+  }
+
   .module-textarea {
     @apply module-input resize-none;
   }
@@ -220,4 +224,67 @@ code {
 .dark .nav-link-active {
   background-color: rgb(59 130 246);
   color: white;
+}
+
+.motolog-calendar-has-event {
+  position: relative;
+}
+
+.motolog-calendar-has-event::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 1rem;
+  border: 1px solid rgba(59, 130, 246, 0.18);
+  pointer-events: none;
+}
+
+.motolog-calendar-soat-event button {
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.16), rgba(34, 197, 94, 0.08));
+  border-color: rgba(34, 197, 94, 0.2);
+}
+
+.motolog-calendar-tm-event button {
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.16), rgba(168, 85, 247, 0.08));
+  border-color: rgba(168, 85, 247, 0.2);
+}
+
+.motolog-calendar-maintenance-event button {
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.16), rgba(249, 115, 22, 0.08));
+  border-color: rgba(249, 115, 22, 0.2);
+}
+
+.motolog-calendar-soat-event.motolog-calendar-tm-event button,
+.motolog-calendar-soat-event.motolog-calendar-maintenance-event button,
+.motolog-calendar-tm-event.motolog-calendar-maintenance-event button,
+.motolog-calendar-soat-event.motolog-calendar-tm-event.motolog-calendar-maintenance-event button {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.14), rgba(168, 85, 247, 0.12), rgba(249, 115, 22, 0.12));
+  border-color: rgba(59, 130, 246, 0.2);
+}
+
+.dark .motolog-calendar-has-event::after {
+  border-color: rgba(96, 165, 250, 0.28);
+}
+
+.dark .motolog-calendar-soat-event button {
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.2), rgba(34, 197, 94, 0.1));
+  border-color: rgba(74, 222, 128, 0.24);
+}
+
+.dark .motolog-calendar-tm-event button {
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.2), rgba(168, 85, 247, 0.1));
+  border-color: rgba(192, 132, 252, 0.24);
+}
+
+.dark .motolog-calendar-maintenance-event button {
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.2), rgba(249, 115, 22, 0.1));
+  border-color: rgba(251, 146, 60, 0.24);
+}
+
+.dark .motolog-calendar-soat-event.motolog-calendar-tm-event button,
+.dark .motolog-calendar-soat-event.motolog-calendar-maintenance-event button,
+.dark .motolog-calendar-tm-event.motolog-calendar-maintenance-event button,
+.dark .motolog-calendar-soat-event.motolog-calendar-tm-event.motolog-calendar-maintenance-event button {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.18), rgba(168, 85, 247, 0.16), rgba(249, 115, 22, 0.16));
+  border-color: rgba(96, 165, 250, 0.28);
 }

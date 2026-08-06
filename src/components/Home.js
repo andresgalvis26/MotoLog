@@ -1,13 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Bike, Wrench, ShieldCheck, ClipboardCheck, ArrowRight, Activity, Sparkles, ChevronRight, AlertTriangle, TimerReset } from 'lucide-react';
+import { Bike, Wrench, ShieldCheck, ClipboardCheck, ArrowRight, Activity, Sparkles, ChevronRight, AlertTriangle, TimerReset, CalendarDays } from 'lucide-react';
+import { DayPicker } from 'react-day-picker';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { fetchMotorcycles } from '../services/motorcycles';
 import { fetchSoatRecords } from '../services/soat';
 import { fetchTechnicalReviewRecords } from '../services/technicalReview';
 import { fetchMaintenanceRecords } from '../services/maintenance';
 import { CardGridSkeleton, PageHeaderSkeleton, SkeletonBox, StatsSkeleton } from './ui/Skeleton';
-import { getExpiryMeta } from '../utils/expiry';
+import { getExpiryMeta, parseDateOnly, getToday } from '../utils/expiry';
 
 const COLORS = {
   active: '#22c55e',
@@ -49,6 +52,55 @@ const STATUS_STYLE = {
     bar: 'bg-slate-400',
     track: 'bg-slate-100',
   },
+};
+
+const CALENDAR_EVENT_THEME = {
+  SOAT: {
+    dot: 'bg-green-500',
+    dotSoft: 'bg-green-200',
+    chip: 'bg-green-100 text-green-700',
+    border: 'border-green-200',
+    soft: 'bg-green-50',
+  },
+  'Revision T-M': {
+    dot: 'bg-purple-500',
+    dotSoft: 'bg-purple-200',
+    chip: 'bg-purple-100 text-purple-700',
+    border: 'border-purple-200',
+    soft: 'bg-purple-50',
+  },
+  Mantenimiento: {
+    dot: 'bg-orange-500',
+    dotSoft: 'bg-orange-200',
+    chip: 'bg-orange-100 text-orange-700',
+    border: 'border-orange-200',
+    soft: 'bg-orange-50',
+  },
+};
+
+const CALENDAR_TYPE_SHORT = {
+  SOAT: 'SOAT',
+  'Revision T-M': 'RTM',
+  Mantenimiento: 'MTO',
+};
+
+const getDaySummaryLabel = (dayEvents) => {
+  if (dayEvents.length === 0) return '';
+
+  const uniqueTypes = [...new Set(dayEvents.map((event) => event.type))];
+  if (uniqueTypes.length === 1) {
+    return `${dayEvents.length} ${CALENDAR_TYPE_SHORT[uniqueTypes[0]]}`;
+  }
+
+  return `${dayEvents.length} REG`;
+};
+
+const isSameCalendarDate = (left, right) => {
+  if (!left || !right) return false;
+
+  return left.getFullYear() === right.getFullYear()
+    && left.getMonth() === right.getMonth()
+    && left.getDate() === right.getDate();
 };
 
 const StatCard = ({ icon: Icon, label, value, color, helper }) => (
@@ -150,6 +202,229 @@ const MaintenanceAlertCard = ({ item }) => (
   </div>
 );
 
+const DashboardCalendarCard = ({ events }) => {
+  const navigate = useNavigate();
+  const getEventsForDate = useMemo(() => (
+    (date) => events.filter((event) => event.dateObj && isSameCalendarDate(event.dateObj, date))
+  ), [events]);
+
+  const initialSelectedDate = useMemo(() => {
+    const today = getToday();
+    const sortedEvents = [...events].sort((a, b) => (a.dateObj || today) - (b.dateObj || today));
+    const nextEvent = sortedEvents.find((event) => event.dateObj && event.dateObj >= today);
+    return nextEvent?.dateObj || sortedEvents[0]?.dateObj || today;
+  }, [events]);
+
+  const [month, setMonth] = useState(initialSelectedDate);
+  const [selectedDate, setSelectedDate] = useState(initialSelectedDate);
+
+  useEffect(() => {
+    setMonth(initialSelectedDate);
+    setSelectedDate(initialSelectedDate);
+  }, [initialSelectedDate]);
+
+  const selectedKey = format(selectedDate, 'yyyy-MM-dd');
+  const selectedEvents = getEventsForDate(selectedDate);
+  const selectedTypes = [...new Set(selectedEvents.map((event) => event.type))];
+  const monthEvents = events.filter((event) => event.dateObj && event.dateObj.getMonth() === month.getMonth() && event.dateObj.getFullYear() === month.getFullYear());
+  const sortedMonthEvents = [...monthEvents].sort((a, b) => a.dateObj - b.dateObj);
+  const monthEventDays = new Set(sortedMonthEvents.map((event) => event.dateKey)).size;
+
+  const markedDays = events.map((event) => event.dateObj).filter(Boolean);
+  const soatDays = events.filter((event) => event.type === 'SOAT').map((event) => event.dateObj).filter(Boolean);
+  const tmDays = events.filter((event) => event.type === 'Revision T-M').map((event) => event.dateObj).filter(Boolean);
+  const maintenanceDays = events.filter((event) => event.type === 'Mantenimiento').map((event) => event.dateObj).filter(Boolean);
+
+  const CalendarDayButton = ({ day, modifiers, ...buttonProps }) => {
+    const date = day.date;
+    const dayEvents = getEventsForDate(date);
+    const types = [...new Set(dayEvents.map((event) => event.type))].slice(0, 3);
+    const daySummaryLabel = getDaySummaryLabel(dayEvents);
+    const summary = dayEvents
+      .slice(0, 3)
+      .map((event) => `${event.type}: ${event.title} (${event.plate})`)
+      .join(' | ');
+
+    return (
+      <button {...buttonProps} title={summary || undefined}>
+        <div className="flex h-full w-full flex-col justify-between gap-1 p-1 sm:p-1.5">
+          <div className="flex items-start justify-between gap-1">
+            <span className="text-xs font-semibold leading-none sm:text-sm">{date.getDate()}</span>
+            {dayEvents.length > 0 ? (
+              <span className="inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-slate-900/90 px-1.5 py-0.5 text-[0.55rem] font-bold leading-none text-white shadow-sm dark:bg-blue-600/90 sm:text-[0.6rem]">
+                {dayEvents.length}
+              </span>
+            ) : null}
+          </div>
+          {!modifiers.outside && types.length > 0 ? (
+            <div className="flex flex-col items-center gap-1 pb-0.5">
+              <span className="inline-flex rounded-full bg-white/95 px-2 py-1 text-[0.5rem] font-extrabold uppercase leading-none tracking-[0.14em] text-slate-800 shadow-sm ring-1 ring-black/5 sm:px-2.5 sm:text-[0.58rem] dark:bg-slate-950/90 dark:text-slate-100 dark:ring-white/10">
+                {daySummaryLabel}
+              </span>
+              <div className="hidden items-center justify-center gap-1 sm:flex">
+                {types.map((type) => (
+                  <span
+                    key={type}
+                    className={`h-1.5 w-1.5 rounded-full ${CALENDAR_EVENT_THEME[type]?.dot || 'bg-slate-400'}`}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : <span className="hidden sm:block" />}
+        </div>
+      </button>
+    );
+  };
+
+  const handleMonthChange = (nextMonth) => {
+    setMonth(nextMonth);
+
+    const firstEventInMonth = [...events]
+      .filter((event) => event.dateObj && event.dateObj.getMonth() === nextMonth.getMonth() && event.dateObj.getFullYear() === nextMonth.getFullYear())
+      .sort((a, b) => a.dateObj - b.dateObj)[0];
+
+    setSelectedDate(firstEventInMonth?.dateObj || new Date(nextMonth.getFullYear(), nextMonth.getMonth(), 1));
+  };
+
+  return (
+    <div className="surface-card p-4 sm:p-6">
+      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <h3 className="text-lg font-semibold text-slate-800">Calendario de Registros</h3>
+          <p className="mt-1 text-sm text-slate-500">Visualiza cuándo se registraron SOAT, revisiones técnico-mecánicas y mantenimientos.</p>
+          <p className="mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+            {format(month, 'MMMM yyyy', { locale: es })}: {sortedMonthEvents.length} registro{sortedMonthEvents.length === 1 ? '' : 's'} en {monthEventDays} dia{monthEventDays === 1 ? '' : 's'} con actividad
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(CALENDAR_EVENT_THEME).map(([label, theme]) => (
+            <span key={label} className={`soft-chip ${theme.chip}`}>
+              <span className={`mr-2 h-2 w-2 rounded-full ${theme.dot}`} />
+              {label}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+        <div className="rounded-[24px] border border-slate-200/80 bg-slate-50/80 p-3 sm:p-4 dark:border-slate-800 dark:bg-slate-900/70">
+          <DayPicker
+            mode="single"
+            month={month}
+            onMonthChange={handleMonthChange}
+            selected={selectedDate}
+            onSelect={(date) => date && setSelectedDate(date)}
+            locale={es}
+            showOutsideDays
+            modifiers={{
+              hasEvent: markedDays,
+              soatEvent: soatDays,
+              tmEvent: tmDays,
+              maintenanceEvent: maintenanceDays,
+            }}
+            modifiersClassNames={{
+              hasEvent: 'motolog-calendar-has-event',
+              soatEvent: 'motolog-calendar-soat-event',
+              tmEvent: 'motolog-calendar-tm-event',
+              maintenanceEvent: 'motolog-calendar-maintenance-event',
+            }}
+            className="motolog-day-picker motolog-dashboard-calendar"
+            classNames={{
+              root: 'w-full text-sm text-slate-700 dark:text-slate-200',
+              months: 'w-full',
+              month: 'w-full space-y-4',
+              month_caption: 'flex items-center justify-between gap-3 px-1',
+              caption_label: 'text-base font-semibold capitalize text-slate-800 dark:text-slate-100',
+              nav: 'flex items-center gap-1',
+              button_previous: 'inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100',
+              button_next: 'inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100',
+              chevron: 'h-4 w-4 fill-current',
+              month_grid: 'w-full border-separate border-spacing-0.5 sm:border-spacing-1',
+              weekdays: 'grid grid-cols-7 gap-1',
+              weekday: 'py-2 text-center text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500',
+              week: 'grid grid-cols-7 gap-1',
+              day: 'aspect-square min-h-[3.35rem] w-full sm:min-h-[4.2rem] lg:min-h-[4.6rem]',
+              day_button: 'flex h-full min-h-[3.35rem] w-full items-stretch justify-center rounded-2xl border border-transparent bg-white/70 p-0 text-sm font-medium text-slate-700 transition-all hover:border-slate-200 hover:bg-white hover:text-slate-900 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-white sm:min-h-[4.2rem] lg:min-h-[4.6rem]',
+              selected: 'rounded-2xl border-slate-900/20 ring-2 ring-slate-900/15 shadow-[0_12px_30px_-18px_rgba(15,23,42,0.55)] dark:border-blue-500/30 dark:ring-blue-500/35',
+              today: 'font-bold text-blue-600 dark:text-blue-400',
+              outside: 'text-slate-300 dark:text-slate-600',
+              disabled: 'cursor-not-allowed text-slate-300 dark:text-slate-600',
+            }}
+            components={{ DayButton: CalendarDayButton }}
+          />
+        </div>
+
+        <div className="space-y-4 xl:sticky xl:top-24 xl:self-start">
+          <div className="rounded-[24px] bg-slate-900 p-5 text-white">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Fecha seleccionada</p>
+            <h4 className="mt-2 text-xl font-semibold capitalize">{format(selectedDate, "d 'de' MMMM, yyyy", { locale: es })}</h4>
+            {selectedTypes.length > 0 ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {selectedTypes.map((type) => {
+                  const theme = CALENDAR_EVENT_THEME[type] || CALENDAR_EVENT_THEME.Mantenimiento;
+                  return <span key={type} className={`soft-chip ${theme.chip}`}>{type}</span>;
+                })}
+              </div>
+            ) : null}
+            <p className="mt-2 text-sm text-slate-300">
+              {selectedEvents.length > 0
+                ? `${selectedEvents.length} registro${selectedEvents.length === 1 ? '' : 's'} encontrado${selectedEvents.length === 1 ? '' : 's'} para este día.`
+                : 'No hay registros cargados para esta fecha del mes visible.'}
+            </p>
+            {selectedEvents.length > 0 ? (
+              <p className="mt-2 text-sm text-slate-400">
+                {selectedEvents[0].title} para {selectedEvents[0].plate}
+                {selectedEvents.length > 1 ? ` y ${selectedEvents.length - 1} más` : ''}.
+              </p>
+            ) : null}
+          </div>
+
+          <div className="rounded-[24px] border border-slate-200/80 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/70">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-slate-800">Resumen del mes</p>
+              <span className="soft-chip bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">{sortedMonthEvents.length} eventos</span>
+            </div>
+            <div className="space-y-3">
+              {sortedMonthEvents.length > 0 ? (
+                sortedMonthEvents.map((event) => {
+                  const theme = CALENDAR_EVENT_THEME[event.type] || CALENDAR_EVENT_THEME.Mantenimiento;
+                  const isSelected = event.dateKey === selectedKey;
+                  return (
+                    <button
+                      key={event.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDate(event.dateObj);
+                        navigate(event.route);
+                      }}
+                      className={`w-full rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm ${theme.border} ${theme.soft} ${isSelected ? 'ring-2 ring-slate-900/10 dark:ring-blue-500/40' : ''} dark:border-slate-700 dark:bg-slate-900`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <span className={`soft-chip ${theme.chip}`}>{event.type}</span>
+                          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">{format(event.dateObj, "d 'de' MMM", { locale: es })}</p>
+                          <p className="mt-3 text-sm font-semibold text-slate-800">{event.plate}</p>
+                          <p className="mt-1 text-sm text-slate-500">{event.title}</p>
+                          <p className="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Abrir registro</p>
+                        </div>
+                        <CalendarDays className="h-5 w-5 text-slate-300" />
+                      </div>
+                    </button>
+                  );
+                })
+              ) : (
+                <div className="rounded-2xl bg-white p-4 text-sm text-slate-500 dark:bg-slate-950/50">
+                  Este mes no tiene registros. Navega a otro mes para inspeccionar SOAT, RTM y mantenimiento.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 function Home() {
   const [stats, setStats] = useState({
     motorcycles: 0,
@@ -164,6 +439,7 @@ function Home() {
     warningCount: 0,
     alerts: [],
     maintenanceAlerts: [],
+    calendarEvents: [],
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -235,6 +511,45 @@ function Home() {
         const urgentCount = [...soatMetas, ...tmMetas].filter((item) => item.meta.status === 'urgent').length;
         const warningCount = [...soatMetas, ...tmMetas].filter((item) => item.meta.status === 'warning').length;
 
+        const calendarEvents = [
+          ...soatRecords.map((record) => {
+            const dateObj = parseDateOnly(record.issueDate);
+            return {
+              id: `soat-${record.id}`,
+              type: 'SOAT',
+              plate: record.motorcyclePlate,
+              title: 'Inicio de cobertura SOAT',
+              route: `/soat/edit/${record.id}`,
+              dateKey: dateObj ? format(dateObj, 'yyyy-MM-dd') : null,
+              dateObj,
+            };
+          }),
+          ...tmRecords.map((record) => {
+            const dateObj = parseDateOnly(record.reviewDate);
+            return {
+              id: `tm-${record.id}`,
+              type: 'Revision T-M',
+              plate: record.motorcyclePlate,
+              title: 'Registro de revisión técnico-mecánica',
+              route: `/technical-review/edit/${record.id}`,
+              dateKey: dateObj ? format(dateObj, 'yyyy-MM-dd') : null,
+              dateObj,
+            };
+          }),
+          ...maintenanceRecords.map((record) => {
+            const dateObj = parseDateOnly(record.maintenanceDate);
+            return {
+              id: `maintenance-${record.id}`,
+              type: 'Mantenimiento',
+              plate: record.motorcyclePlate,
+              title: record.maintenanceType,
+              route: `/maintenance/edit/${record.id}`,
+              dateKey: dateObj ? format(dateObj, 'yyyy-MM-dd') : null,
+              dateObj,
+            };
+          }),
+        ].filter((event) => event.dateKey && event.dateObj);
+
         setStats({
           motorcycles: motorcycles.length,
           soatActive,
@@ -248,6 +563,7 @@ function Home() {
           warningCount,
           alerts,
           maintenanceAlerts,
+          calendarEvents,
         });
       } catch (err) {
         setError(err.message);
@@ -405,6 +721,8 @@ function Home() {
           </div>
         </div>
       </div>
+
+      <DashboardCalendarCard events={stats.calendarEvents} />
 
       {stats.maintenanceByType.length > 0 && (
         <div className="surface-card p-6">

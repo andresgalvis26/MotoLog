@@ -2,7 +2,24 @@ const DAY_MS = 1000 * 60 * 60 * 24;
 
 export const parseDateOnly = (value) => {
   if (!value) return null;
-  return new Date(`${value}T00:00:00`);
+
+  if (value instanceof Date) {
+    return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+  }
+
+  const normalized = String(value).trim();
+  const datePart = normalized.includes('T') ? normalized.split('T')[0] : normalized.split(' ')[0];
+  const match = datePart.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+  if (match) {
+    const [, year, month, day] = match;
+    return new Date(Number(year), Number(month) - 1, Number(day));
+  }
+
+  const parsed = new Date(normalized);
+  if (Number.isNaN(parsed.getTime())) return null;
+
+  return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
 };
 
 export const getToday = () => {

@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Wrench, Bike, Calendar, Gauge, DollarSign, FileText, ArrowLeft, Save, Paperclip, X, CheckCircle2 } from 'lucide-react';
+import { Wrench, Bike, Gauge, DollarSign, FileText, ArrowLeft, Save, Paperclip, X, CheckCircle2 } from 'lucide-react';
 import { fetchMaintenanceRecordById, createMaintenanceRecord, updateMaintenanceRecord } from '../../services/maintenance';
 import { fetchMotorcycles } from '../../services/motorcycles';
 import Swal from 'sweetalert2';
 import { FormSkeleton } from '../ui/Skeleton';
+import DateInput from '../ui/DateInput';
 
 const MAINTENANCE_TYPES = [
   'Cambio de Aceite',
@@ -299,10 +300,7 @@ const MaintenanceForm = () => {
                 <label className="module-label" htmlFor="maintenanceDate">
                   Fecha de Mantenimiento
                 </label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input type="date" id="maintenanceDate" name="maintenanceDate" value={record.maintenanceDate} onChange={handleChange} className="module-input-with-icon" required />
-                </div>
+                <DateInput id="maintenanceDate" name="maintenanceDate" value={record.maintenanceDate} onChange={handleChange} required />
               </div>
               <div>
                 <label className="module-label" htmlFor="cost">

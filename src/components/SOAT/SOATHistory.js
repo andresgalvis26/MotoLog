@@ -248,16 +248,15 @@ const SOATHistory = () => {
                         <span>{meta.progress}%</span>
                       </div>
                     </div>
-                    {hasAttachment && (
-                      <button
-                        onClick={() => viewAttachment(record.fileUrl, record.fileName)}
-                        className="flex w-full items-center gap-2 rounded-xl bg-white p-3 text-left transition-colors hover:bg-green-50"
-                      >
-                        <Paperclip className="h-4 w-4 shrink-0 text-green-600" />
-                        <span className="flex-1 truncate text-sm font-medium text-slate-700">{record.fileName}</span>
-                        <Eye className="h-4 w-4 shrink-0 text-green-600" />
-                      </button>
-                    )}
+                    <button
+                      onClick={() => hasAttachment ? viewAttachment(record.fileUrl, record.fileName) : undefined}
+                      disabled={!hasAttachment}
+                      className={`flex w-full items-center gap-2 rounded-xl p-3 text-left transition-colors ${hasAttachment ? 'bg-white hover:bg-green-50' : 'pointer-events-none invisible'}`}
+                    >
+                      <Paperclip className="h-4 w-4 shrink-0 text-green-600" />
+                      <span className="flex-1 truncate text-sm font-medium text-slate-700">{hasAttachment ? record.fileName : ''}</span>
+                      <Eye className="h-4 w-4 shrink-0 text-green-600" />
+                    </button>
                   </div>
 
                   <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
