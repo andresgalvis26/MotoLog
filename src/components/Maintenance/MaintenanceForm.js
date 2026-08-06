@@ -30,6 +30,7 @@ const MaintenanceForm = () => {
     mileage: '',
     maintenanceDate: '',
     nextMaintenanceMileage: '',
+    nextMaintenanceDate: '',
     nextMaintenanceCompleted: false,
     cost: '',
     fileName: '',
@@ -59,6 +60,7 @@ const MaintenanceForm = () => {
             mileage: existing.mileage != null ? existing.mileage.toString() : '',
             maintenanceDate: existing.maintenanceDate,
             nextMaintenanceMileage: existing.nextMaintenanceMileage != null ? existing.nextMaintenanceMileage.toString() : '',
+            nextMaintenanceDate: existing.nextMaintenanceDate || '',
             nextMaintenanceCompleted: Boolean(existing.nextMaintenanceCompleted),
             cost: existing.cost != null ? existing.cost.toString() : '',
             fileName: existing.fileName || '',
@@ -87,7 +89,15 @@ const MaintenanceForm = () => {
         return {
           ...prev,
           [name]: value,
-          nextMaintenanceCompleted: value ? prev.nextMaintenanceCompleted : false,
+          nextMaintenanceCompleted: value || prev.nextMaintenanceDate ? prev.nextMaintenanceCompleted : false,
+        };
+      }
+
+      if (name === 'nextMaintenanceDate') {
+        return {
+          ...prev,
+          [name]: value,
+          nextMaintenanceCompleted: value || prev.nextMaintenanceMileage ? prev.nextMaintenanceCompleted : false,
         };
       }
 
@@ -125,15 +135,18 @@ const MaintenanceForm = () => {
     try {
       setSaving(true);
 
+      const hasNextControl = Boolean(record.nextMaintenanceMileage || record.nextMaintenanceDate);
+
       const payload = {
         motorcyclePlate: record.motorcyclePlate,
         maintenanceType: record.maintenanceType,
         description: record.description || null,
-        mileage: record.mileage ? parseInt(record.mileage, 10) : null,
+        mileage: record.mileage !== '' ? parseInt(record.mileage, 10) : null,
         maintenanceDate: record.maintenanceDate,
-        nextMaintenanceMileage: record.nextMaintenanceMileage ? parseInt(record.nextMaintenanceMileage, 10) : null,
-        nextMaintenanceCompleted: Boolean(record.nextMaintenanceMileage) && record.nextMaintenanceCompleted,
-        cost: record.cost ? parseFloat(record.cost) : null,
+        nextMaintenanceMileage: record.nextMaintenanceMileage !== '' ? parseInt(record.nextMaintenanceMileage, 10) : null,
+        nextMaintenanceDate: record.nextMaintenanceDate || null,
+        nextMaintenanceCompleted: hasNextControl && record.nextMaintenanceCompleted,
+        cost: record.cost !== '' ? parseFloat(record.cost) : null,
         file: file || null,
         removeFile: !record.fileUrl && !file,
       };
@@ -264,7 +277,7 @@ const MaintenanceForm = () => {
               </div>
               <div>
                 <label className="module-label" htmlFor="nextMaintenanceMileage">
-                  Próximo (km)
+                  Próximo control (km)
                 </label>
                 <div className="relative">
                   <Gauge className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -280,13 +293,21 @@ const MaintenanceForm = () => {
               </div>
             </div>
 
-            <label className={`flex items-start gap-3 rounded-2xl border px-4 py-3 transition-colors ${record.nextMaintenanceMileage ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-50 opacity-70'}`}>
+            <div>
+              <label className="module-label" htmlFor="nextMaintenanceDate">
+                Próximo control (fecha)
+              </label>
+              <DateInput id="nextMaintenanceDate" name="nextMaintenanceDate" value={record.nextMaintenanceDate} onChange={handleChange} placeholder="dd/mm/aaaa" />
+              <p className="mt-1 text-xs text-slate-400">Opcional. La fecha o el kilometraje próximo indican cuándo repetir el servicio (lo que se cumpla primero).</p>
+            </div>
+
+            <label className={`flex items-start gap-3 rounded-2xl border px-4 py-3 transition-colors ${(record.nextMaintenanceMileage || record.nextMaintenanceDate) ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-50 opacity-70'}`}>
               <input
                 type="checkbox"
                 name="nextMaintenanceCompleted"
                 checked={record.nextMaintenanceCompleted}
                 onChange={handleChange}
-                disabled={!record.nextMaintenanceMileage}
+                disabled={!record.nextMaintenanceMileage && !record.nextMaintenanceDate}
                 className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
               />
               <span>
@@ -391,13 +412,17 @@ const MaintenanceForm = () => {
                 </div>
                 <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
                   <span>Próximo control</span>
-                  <span className="font-semibold text-white">{record.nextMaintenanceMileage ? `${record.nextMaintenanceMileage} km` : '-'}</span>
+                  <span className="font-semibold text-white">
+                    {record.nextMaintenanceMileage || record.nextMaintenanceDate
+                      ? [record.nextMaintenanceMileage ? `${record.nextMaintenanceMileage} km` : null, record.nextMaintenanceDate || null].filter(Boolean).join(' / ')
+                      : '-'}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
                   <span>Estado</span>
                   <span className="inline-flex items-center gap-1.5 font-semibold text-white">
                     <CheckCircle2 className={`h-4 w-4 ${record.nextMaintenanceCompleted ? 'text-emerald-400' : 'text-slate-500'}`} />
-                    {record.nextMaintenanceMileage ? (record.nextMaintenanceCompleted ? 'Realizado' : 'Pendiente') : 'Sin programar'}
+                    {record.nextMaintenanceMileage || record.nextMaintenanceDate ? (record.nextMaintenanceCompleted ? 'Realizado' : 'Pendiente') : 'Sin programar'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">

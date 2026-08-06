@@ -548,6 +548,20 @@ function Home() {
               dateObj,
             };
           }),
+          ...maintenanceRecords.flatMap((record) => {
+            if (!record.nextMaintenanceDate) return [];
+            const dateObj = parseDateOnly(record.nextMaintenanceDate);
+            if (!dateObj) return [];
+            return [{
+              id: `maintenance-next-${record.id}`,
+              type: 'Mantenimiento',
+              plate: record.motorcyclePlate,
+              title: `Próximo: ${record.maintenanceType}`,
+              route: `/maintenance/edit/${record.id}`,
+              dateKey: format(dateObj, 'yyyy-MM-dd'),
+              dateObj,
+            }];
+          }),
         ].filter((event) => event.dateKey && event.dateObj);
 
         setStats({

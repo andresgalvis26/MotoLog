@@ -71,6 +71,8 @@ CREATE TABLE maintenance_records (
     mileage                 INTEGER,
     maintenance_date        DATE NOT NULL,
     next_maintenance_mileage INTEGER,
+    next_maintenance_date   DATE,
+    next_maintenance_completed BOOLEAN DEFAULT FALSE,
     cost                    NUMERIC(10,2),
     file_name               VARCHAR(255),
     file_url                TEXT,
@@ -153,6 +155,8 @@ CREATE INDEX idx_maintenance_type ON maintenance_records(maintenance_type);
 | `mileage` | `mileage` | `INTEGER` |
 | `maintenanceDate` | `maintenance_date` | `DATE` |
 | `nextMaintenanceMileage` | `next_maintenance_mileage` | `INTEGER` |
+| `nextMaintenanceDate` | `next_maintenance_date` | `DATE` |
+| `nextMaintenanceCompleted` | `next_maintenance_completed` | `BOOLEAN` |
 | `cost` | `cost` | `NUMERIC(10,2)` |
 | `fileName` | `file_name` | `VARCHAR(255)` |
 | `fileData` (base64) → `fileUrl` | `file_url` | `TEXT` |

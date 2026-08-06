@@ -46,7 +46,7 @@
 | FileService | Subida y gestión de archivos en sistema local |
 | PostgreSQL (NeonDB) | Base de datos |
 
-> Consulta el [esquema de base de datos](./database-schema.md) para más detalles.
+> Consulta el [esquema de base de datos](./docs/database-schema.md) para más detalles.
 > El código del backend está en el proyecto [FelipeOS.API](https://github.com/tu-usuario/FelipeOS.API).
 
 ---
@@ -95,7 +95,10 @@ MotoLog/
 ├── package.json
 ├── tailwind.config.js
 ├── postcss.config.js
-└── database-schema.md           # Esquema de base de datos
+└── docs/                         # Documentación técnica
+    ├── database-schema.md        # Esquema de base de datos
+    ├── assets-guide.md           # Guía de assets del logo
+    └── add-field-backend-guide.md # Guía para agregar campos al backend
 ```
 
 ---
@@ -285,8 +288,8 @@ El esquema de base de datos incluye las siguientes tablas:
 - `maintenance_records` — Registros de mantenimiento
 
 Para más detalles, consulta:
-- [`database-schema.md`](./database-schema.md) — Esquema de la base de datos
-- [`motolog-guia-assets.md`](./motolog-guia-assets.md) — Guía de assets del logo
+- [`docs/database-schema.md`](./docs/database-schema.md) — Esquema de la base de datos
+- [`docs/assets-guide.md`](./docs/assets-guide.md) — Guía de assets del logo
 
 ---
 

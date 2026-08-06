@@ -26,10 +26,13 @@ function Footer() {
             </div>
 
             <div className="flex flex-col justify-between gap-4 md:items-end">
-              <p className="inline-flex items-center gap-2 text-sm text-slate-500">
-                <HeartPulse className="h-4 w-4 text-rose-500" />
-                Desarrollado por <span className="font-semibold text-slate-800">Andrés Galvis</span>
-              </p>
+              <div className="flex items-center gap-3">
+                <span className="soft-chip bg-slate-900 text-white dark:bg-white dark:text-slate-900">v1.0</span>
+                <p className="inline-flex items-center gap-2 text-sm text-slate-500">
+                  <HeartPulse className="h-4 w-4 text-rose-500" />
+                  Desarrollado por <span className="font-semibold text-slate-800">Andrés Galvis</span>
+                </p>
+              </div>
               <p className="text-xs text-slate-400">
                 &copy; {new Date().getFullYear()} MotoLog. Hecho para llevar el control de cada moto con más claridad.
               </p>

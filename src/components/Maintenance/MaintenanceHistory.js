@@ -217,9 +217,9 @@ const MaintenanceHistory = () => {
                       <h3 className="truncate text-lg font-bold text-slate-800">{getMotorcycleLabel(record.motorcyclePlate)}</h3>
                       <div className="mt-2 flex flex-wrap gap-2">
                         <span className="soft-chip bg-orange-100 text-orange-700">{record.maintenanceType}</span>
-                        {record.nextMaintenanceMileage != null && (
+                        {(record.nextMaintenanceMileage != null || record.nextMaintenanceDate) && (
                           <span className={`soft-chip ${record.nextMaintenanceCompleted ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}`}>
-                            {record.nextMaintenanceCompleted ? 'Control realizado' : 'Proximo control'}
+                            {record.nextMaintenanceCompleted ? 'Control realizado' : 'Próximo control'}
                           </span>
                         )}
                       </div>
@@ -232,8 +232,35 @@ const MaintenanceHistory = () => {
                       <span className="soft-chip bg-amber-100 text-amber-800">{record.maintenanceDate}</span>
                     </div>
                     {record.mileage != null && <div className="detail-row"><Gauge className="h-4 w-4 text-slate-400" /><span><strong>Kilometraje:</strong> {record.mileage} km</span></div>}
-                    {record.nextMaintenanceMileage != null && <div className="detail-row"><Gauge className="h-4 w-4 text-slate-400" /><span><strong>Próximo:</strong> {record.nextMaintenanceMileage} km</span></div>}
-                    {record.nextMaintenanceMileage != null && <div className="detail-row"><Wrench className="h-4 w-4 text-slate-400" /><span><strong>Estado:</strong> {record.nextMaintenanceCompleted ? 'Control realizado' : 'Pendiente'}</span></div>}
+                    {(record.nextMaintenanceMileage != null || record.nextMaintenanceDate) && !record.nextMaintenanceCompleted && (
+                      <div className="rounded-2xl bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-blue-500/10 p-4 ring-1 ring-blue-200/60 dark:ring-blue-500/25">
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-extrabold uppercase tracking-[0.12em] text-blue-700 dark:bg-blue-900/60 dark:text-blue-300">
+                            <Calendar className="h-3 w-3" />
+                            Próximo control
+                          </span>
+                          <span className="soft-chip bg-amber-100 text-amber-700">Pendiente</span>
+                        </div>
+                        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-blue-800 dark:text-blue-200">
+                          {record.nextMaintenanceMileage != null && (
+                            <span className="inline-flex items-center gap-1.5"><Gauge className="h-4 w-4 text-blue-600" />{record.nextMaintenanceMileage} km</span>
+                          )}
+                          {record.nextMaintenanceDate && (
+                            <span className="inline-flex items-center gap-1.5"><Calendar className="h-4 w-4 text-blue-600" />{record.nextMaintenanceDate}</span>
+                          )}
+                        </div>
+                        <p className="mt-2 text-xs text-blue-600/70 dark:text-blue-400/70">
+                          {record.nextMaintenanceMileage && record.nextMaintenanceDate
+                            ? 'Lo que se cumpla primero: kilometraje o fecha.'
+                            : record.nextMaintenanceMileage
+                              ? 'Control programado por kilometraje.'
+                              : 'Control programado por fecha.'}
+                        </p>
+                      </div>
+                    )}
+                    {(record.nextMaintenanceMileage != null || record.nextMaintenanceDate) && record.nextMaintenanceCompleted && (
+                      <div className="detail-row"><Wrench className="h-4 w-4 text-slate-400" /><span><strong>Estado:</strong> Control realizado</span></div>
+                    )}
                     {record.cost != null && <div className="detail-row"><DollarSign className="h-4 w-4 text-slate-400" /><span><strong>Costo:</strong> {formatCurrency(record.cost)}</span></div>}
                     {record.description && <div className="detail-row items-start"><FileText className="mt-0.5 h-4 w-4 text-slate-400" /><span>{record.description}</span></div>}
                     <button
