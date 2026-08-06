@@ -19,6 +19,7 @@ const MAINTENANCE_TYPES = [
   'Alineación y Balanceo',
   'Suspensión',
   'Embrague',
+  'Revisión General / Control Periódico',
   'Otro',
 ];
 
