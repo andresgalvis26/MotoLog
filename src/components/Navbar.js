@@ -17,8 +17,8 @@ import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../context/AuthContext';
 
 const links = [
-  { to: '/taxes', label: 'Impuestos', icon: Landmark },
   { to: '/', label: 'Inicio', icon: Home },
+  { to: '/taxes', label: 'Impuestos', icon: Landmark },
   { to: '/maintenance', label: 'Mantenimiento', icon: Wrench },
   { to: '/motorcycles', label: 'Motos', icon: Bike },
   { to: '/technical-review', label: 'Revisión T-M', icon: ClipboardCheck },
