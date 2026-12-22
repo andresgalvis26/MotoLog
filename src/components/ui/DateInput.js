@@ -11,7 +11,7 @@ const VIEWPORT_GUTTER = 16;
 const CALENDAR_HEIGHT = 356;
 const MOBILE_BREAKPOINT = 640;
 
-const DateInput = ({ id, name, value, onChange, required, placeholder, className }) => {
+const DateInput = ({ id, name, value, onChange, placeholder, className }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
   const [popupStyle, setPopupStyle] = useState(null);
@@ -53,14 +53,21 @@ const DateInput = ({ id, name, value, onChange, required, placeholder, className
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     const handleClickOutside = (event) => {
       if (containerRef.current && !containerRef.current.contains(event.target) && !event.target.closest('[data-date-picker-popup="true"]')) {
         setIsOpen(false);
       }
     };
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleEscape);
+    };
   }, [isOpen]);
 
   const handleDaySelect = (day) => {
@@ -71,10 +78,7 @@ const DateInput = ({ id, name, value, onChange, required, placeholder, className
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Escape') {
-      setIsOpen(false);
-    }
-
+    if (e.key === 'Escape') setIsOpen(false);
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       setIsOpen((current) => !current);
@@ -98,23 +102,21 @@ const DateInput = ({ id, name, value, onChange, required, placeholder, className
         type="button"
         onClick={() => setIsOpen((current) => !current)}
         onKeyDown={handleKeyDown}
-        className={className || 'module-input date-input-trigger'}
+        className={className || 'input date-trigger'}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
       >
-        <span className="flex min-w-0 items-center gap-3">
-          <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
-          <span className={`truncate text-left ${selectedDate ? 'text-slate-700 dark:text-slate-200' : 'text-slate-400 dark:text-slate-500'}`}>
-            {displayValue}
-          </span>
+        <span className={`date-value ${selectedDate ? '' : 'is-placeholder'}`}>
+          <Calendar className="h-4 w-4 shrink-0 text-[var(--muted-2)]" />
+          <span>{displayValue}</span>
         </span>
-        <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown className="chevron h-4 w-4 shrink-0" />
       </button>
       <input type="hidden" name={name} value={value || ''} />
-      {isOpen && popupStyle && createPortal(
+      {isOpen && popupStyle ? createPortal(
         <div
           data-date-picker-popup="true"
-          className="fixed z-[90] max-w-[calc(100vw-2rem)] rounded-[24px] border border-slate-200/80 bg-white/95 p-3 shadow-[0_24px_70px_-30px_rgba(15,23,42,0.45)] backdrop-blur dark:border-slate-700 dark:bg-slate-900/95"
+          className="cal-popup"
           style={popupStyle}
         >
           <DayPicker
@@ -123,32 +125,32 @@ const DateInput = ({ id, name, value, onChange, required, placeholder, className
             onSelect={handleDaySelect}
             locale={es}
             showOutsideDays
-            className="motolog-day-picker"
+            className="cal-root"
             classNames={{
-              root: 'w-full text-sm text-slate-700 dark:text-slate-200',
-              months: 'w-full',
-              month: 'w-full space-y-3',
-              month_caption: 'flex items-center justify-between px-1',
-              caption_label: 'text-sm font-semibold capitalize text-slate-800 dark:text-slate-100',
-              nav: 'flex items-center gap-1',
-              button_previous: 'inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100',
-              button_next: 'inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100',
-              chevron: 'h-4 w-4 fill-current',
-              month_grid: 'w-full border-separate border-spacing-y-1',
-              weekdays: 'grid grid-cols-7 gap-1',
-              weekday: 'text-center text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500',
-              week: 'grid grid-cols-7 gap-1',
-              day: 'h-10 w-10',
-              day_button: 'flex h-10 w-10 items-center justify-center rounded-xl text-sm font-medium text-slate-700 transition-all hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white',
-              selected: 'rounded-xl bg-slate-900 text-white shadow-sm hover:bg-slate-900 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500',
-              today: 'font-bold text-blue-600 dark:text-blue-400',
-              outside: 'text-slate-300 dark:text-slate-600',
-              disabled: 'cursor-not-allowed text-slate-300 dark:text-slate-600',
+              root: 'cal-root',
+              months: 'cal-months',
+              month: 'cal-month',
+              month_caption: 'cal-caption',
+              caption_label: 'cal-caption-label',
+              nav: 'cal-nav',
+              button_previous: 'cal-nav-btn cal-prev',
+              button_next: 'cal-nav-btn cal-next',
+              chevron: 'cal-chevron',
+              month_grid: 'cal-grid',
+              weekdays: 'cal-weekdays',
+              weekday: 'cal-weekday',
+              week: 'cal-week',
+              day: 'cal-day',
+              day_button: 'cal-day-btn',
+              selected: 'cal-selected',
+              today: 'cal-today',
+              outside: 'cal-outside',
+              disabled: 'cal-disabled',
             }}
           />
         </div>,
         document.body
-      )}
+      ) : null}
     </div>
   );
 };

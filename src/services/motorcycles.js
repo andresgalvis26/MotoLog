@@ -1,7 +1,13 @@
 import { get, del, upload } from './api';
 
-export const fetchMotorcycles = () => get('/motorcycles');
+export const fetchMotorcycles = ({ includeArchived = false } = {}) => {
+  const params = includeArchived ? '?includeArchived=true' : '';
+  return get(`/motorcycles${params}`);
+};
 export const fetchMotorcycleByPlate = (plate) => get(`/motorcycles/${encodeURIComponent(plate)}`);
+
+export const archiveMotorcycle = (plate) => upload(`/motorcycles/${encodeURIComponent(plate)}/archive`, new FormData(), 'POST');
+export const unarchiveMotorcycle = (plate) => upload(`/motorcycles/${encodeURIComponent(plate)}/unarchive`, new FormData(), 'POST');
 
 export const createMotorcycle = (data) => {
   const formData = new FormData();

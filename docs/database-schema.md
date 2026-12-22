@@ -24,6 +24,8 @@ CREATE TABLE motorcycles (
     model       VARCHAR(100) NOT NULL,
     color       VARCHAR(50),
     photo_url   TEXT,
+    is_archived BOOLEAN NOT NULL DEFAULT FALSE,
+    archived_at TIMESTAMPTZ,
     created_at  TIMESTAMPTZ DEFAULT NOW(),
     updated_at  TIMESTAMPTZ DEFAULT NOW()
 );
@@ -121,6 +123,8 @@ CREATE INDEX idx_maintenance_type ON maintenance_records(maintenance_type);
 | `model` | `model` | `VARCHAR(100)` |
 | `color` | `color` | `VARCHAR(50)` |
 | `photoData` (base64) | `photo_url` (URL/ruta) | `TEXT` |
+| `isArchived` | `is_archived` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `archivedAt` | `archived_at` | `TIMESTAMPTZ NULL` |
 
 ### SOAT Records
 

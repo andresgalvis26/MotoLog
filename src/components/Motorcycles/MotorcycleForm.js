@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Bike, Palette, CreditCard, ArrowLeft, Save, Camera, X } from 'lucide-react';
+import { ArrowLeft, Bike, Camera, CreditCard, Palette, Save, X } from 'lucide-react';
 import { fetchMotorcycleByPlate, createMotorcycle, updateMotorcycle } from '../../services/motorcycles';
 import Swal from 'sweetalert2';
 import { FormSkeleton } from '../ui/Skeleton';
@@ -27,6 +27,11 @@ const MotorcycleForm = () => {
         try {
           setLoading(true);
           const data = await fetchMotorcycleByPlate(plate);
+          if (data.isArchived) {
+            Swal.fire('Moto archivada', 'Reactívala desde Mis motos para editar sus datos.', 'info');
+            navigate('/motorcycles');
+            return;
+          }
           setMotorcycle({
             brand: data.brand,
             model: data.model,
@@ -53,7 +58,7 @@ const MotorcycleForm = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setMotorcycle(prev => ({ ...prev, [name]: value }));
+    setMotorcycle((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleFileChange = (e) => {
@@ -75,7 +80,7 @@ const MotorcycleForm = () => {
   };
 
   const handleRemovePhoto = () => {
-    setMotorcycle(prev => ({ ...prev, photoUrl: '' }));
+    setMotorcycle((prev) => ({ ...prev, photoUrl: '' }));
     if (photoPreview) URL.revokeObjectURL(photoPreview);
     setPhotoFile(null);
     setPhotoPreview(null);
@@ -128,160 +133,164 @@ const MotorcycleForm = () => {
   }
 
   return (
-    <div className="module-page max-w-5xl mx-auto">
-      <button
-        onClick={() => navigate('/motorcycles')}
-        className="flex items-center gap-1.5 text-sm font-medium text-slate-500 transition-colors hover:text-slate-700"
-      >
-        <ArrowLeft className="w-4 h-4" />
+    <div className="page">
+      <button type="button" onClick={() => navigate('/motorcycles')} className="back-link">
+        <ArrowLeft className="h-4 w-4" />
         Volver a mis motos
       </button>
 
-      <div className="module-form-shell">
-        <div className="h-2 bg-gradient-to-r from-blue-600 via-cyan-500 to-blue-400" />
-        <div className="grid gap-0 lg:grid-cols-[1.35fr_0.85fr]">
-          <div className="p-6 md:p-8">
-            <div className="mb-8 flex items-start gap-4">
-              <div className="rounded-2xl bg-blue-50 p-3 text-blue-600 shadow-sm">
-                <Bike className="w-6 h-6" />
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold text-slate-800">
-                  {plate ? 'Editar Motocicleta' : 'Agregar Nueva Motocicleta'}
-                </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Guarda la información principal de la moto y una foto para identificarla rápidamente.
-                </p>
-              </div>
-            </div>
+      <div className="form-shell">
+        <div className="form-head">
+          <span className="page-icon page-icon--blue">
+            <Bike className="h-6 w-6" strokeWidth={1.8} />
+          </span>
+          <div>
+            <h1 className="form-title">{plate ? 'Editar moto' : 'Agregar nueva moto'}</h1>
+            <p className="form-subtitle">Guarda la identidad de la moto y una foto para reconocerla al instante.</p>
+          </div>
+        </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="module-label" htmlFor="brand">
-                  Marca
-                </label>
-                <div className="relative">
-                  <Bike className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <div className="form-grid">
+          <form onSubmit={handleSubmit} className="form-main">
+            <div className="form-grid-2">
+              <div className="field">
+                <label className="field-label" htmlFor="brand">Marca</label>
+                <div className="input-wrap">
+                  <Bike className="input-icon" />
                   <input
                     type="text"
                     id="brand"
                     name="brand"
                     value={motorcycle.brand}
                     onChange={handleChange}
-                    className="module-input-with-icon"
+                    className="input input-with-icon"
+                    placeholder="Yamaha, Honda, Suzuki..."
                     required
                   />
                 </div>
               </div>
-              <div>
-                <label className="module-label" htmlFor="model">
-                  Modelo
-                </label>
-                <div className="relative">
-                  <Bike className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <div className="field">
+                <label className="field-label" htmlFor="model">Modelo</label>
+                <div className="input-wrap">
+                  <Bike className="input-icon" />
                   <input
                     type="text"
                     id="model"
                     name="model"
                     value={motorcycle.model}
                     onChange={handleChange}
-                    className="module-input-with-icon"
+                    className="input input-with-icon"
+                    placeholder="MT-07, CB650R..."
                     required
                   />
                 </div>
               </div>
-              </div>
+            </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                  <label className="module-label" htmlFor="color">
-                Color
-                  </label>
-                  <div className="relative">
-                    <Palette className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <input
-                      type="text"
-                      id="color"
-                      name="color"
-                      value={motorcycle.color}
-                      onChange={handleChange}
-                      className="module-input-with-icon"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="module-label" htmlFor="plate">
-                Placa
-                  </label>
-                  <div className="relative">
-                    <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <input
-                      type="text"
-                      id="plate"
-                      name="plate"
-                      value={motorcycle.plate}
-                      onChange={handleChange}
-                      className="module-input-with-icon uppercase"
-                      required
-                      disabled={!!plate}
-                    />
-                  </div>
+            <div className="form-grid-2">
+              <div className="field">
+                <label className="field-label" htmlFor="color">Color</label>
+                <div className="input-wrap">
+                  <Palette className="input-icon" />
+                  <input
+                    type="text"
+                    id="color"
+                    name="color"
+                    value={motorcycle.color}
+                    onChange={handleChange}
+                    className="input input-with-icon"
+                    placeholder="Azul noche"
+                  />
                 </div>
               </div>
-
-              <div className="flex items-center gap-3 pt-2">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="module-action-primary flex-1 bg-blue-600 hover:bg-blue-700 disabled:translate-y-0 disabled:opacity-50"
-                >
-                  <Save className="w-4 h-4" />
-                  {saving ? 'Guardando...' : plate ? 'Actualizar Motocicleta' : 'Agregar Motocicleta'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/motorcycles')}
-                  className="flex-1 rounded-2xl bg-slate-100 px-5 py-3 font-semibold text-slate-700 transition-colors hover:bg-slate-200"
-                >
-                  Cancelar
-                </button>
+              <div className="field">
+                <label className="field-label" htmlFor="plate">Placa</label>
+                <div className="input-wrap">
+                  <CreditCard className="input-icon" />
+                  <input
+                    type="text"
+                    id="plate"
+                    name="plate"
+                    value={motorcycle.plate}
+                    onChange={handleChange}
+                    className="input input-with-icon uppercase tracking-wider"
+                    placeholder="ABC12D"
+                    required
+                    disabled={!!plate}
+                  />
+                </div>
+                <p className="field-hint">La placa identifica la moto y no se puede cambiar después de crearla.</p>
               </div>
-            </form>
-          </div>
+            </div>
 
-          <div className="border-t border-slate-100 bg-slate-50/70 p-6 md:p-8 lg:border-l lg:border-t-0">
-            <div className="mb-5">
-              <p className="text-sm font-semibold text-slate-800">Foto de la motocicleta</p>
-              <p className="mt-1 text-sm text-slate-500">Una imagen te ayuda a distinguirla al instante dentro de la flota.</p>
+            <div className="form-actions">
+              <button
+                type="submit"
+                disabled={saving}
+                className="btn btn-primary btn--blue"
+              >
+                <Save className="h-4 w-4" />
+                {saving ? 'Guardando...' : plate ? 'Actualizar moto' : 'Agregar moto'}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/motorcycles')}
+                className="btn btn-secondary"
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+
+          <aside className="form-aside">
+            <div>
+              <p className="field-label !mb-1">Foto de la moto</p>
+              <p className="field-hint !mt-0">Una imagen ayuda a distinguirla dentro de tu garaje.</p>
             </div>
 
             {displayPhoto ? (
-              <div className="relative overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm">
-                <img
-                  src={displayPhoto}
-                  alt="Vista previa"
-                  className="h-72 w-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={handleRemovePhoto}
-                  className="absolute right-3 top-3 rounded-xl bg-black/50 p-2 text-white transition-colors hover:bg-black/70"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+              <div className="space-y-3">
+                <div className="preview-image-wrap">
+                  <img src={displayPhoto} alt="Vista previa de la motocicleta" className="max-h-64 object-cover" />
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="btn btn-secondary btn-sm flex-1"
+                  >
+                    <Camera className="h-4 w-4" />
+                    Cambiar foto
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRemovePhoto}
+                    className="btn btn-danger btn-sm"
+                    aria-label="Quitar foto"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ) : (
               <div
+                role="button"
+                tabIndex={0}
                 onClick={() => fileInputRef.current?.click()}
-                className="module-upload module-upload-active flex-col justify-center rounded-[24px] border-blue-200 bg-gradient-to-br from-blue-50 to-cyan-50 text-center"
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                className="upload-box upload-box--blue is-clickable"
               >
-                <div className="rounded-full bg-white p-4 text-blue-600 shadow-sm">
-                  <Camera className="w-7 h-7" />
-                </div>
+                <span className="upload-icon">
+                  <Camera className="h-5 w-5" />
+                </span>
                 <div>
-                  <p className="text-sm font-semibold text-slate-700">Haz clic para agregar una foto</p>
-                  <p className="mt-1 text-xs text-slate-500">JPG, PNG o WEBP. Tamaño máximo: 5 MB.</p>
+                  <p className="upload-title">Agregar una foto</p>
+                  <p className="upload-hint">JPG, PNG o WEBP · máximo 5 MB</p>
                 </div>
               </div>
             )}
@@ -293,24 +302,22 @@ const MotorcycleForm = () => {
               className="hidden"
             />
 
-            <div className="mt-5 rounded-[24px] bg-slate-900 p-5 text-white">
-              <p className="text-sm font-semibold">Vista rápida</p>
-              <div className="mt-4 space-y-3 text-sm text-slate-300">
-                <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
-                  <span>Marca / Modelo</span>
-                  <span className="font-semibold text-white">{motorcycle.brand || '-'} {motorcycle.model || ''}</span>
-                </div>
-                <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
-                  <span>Placa</span>
-                  <span className="font-semibold text-white">{motorcycle.plate || '-'}</span>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span>Color</span>
-                  <span className="font-semibold text-white">{motorcycle.color || 'Sin definir'}</span>
-                </div>
+            <div className="summary-card">
+              <p className="summary-title">Vista rápida</p>
+              <div className="summary-row">
+                <span className="summary-label">Marca / Modelo</span>
+                <span className="summary-value">{motorcycle.brand || '—'} {motorcycle.model || ''}</span>
+              </div>
+              <div className="summary-row">
+                <span className="summary-label">Placa</span>
+                <span className="summary-value uppercase tracking-wider">{motorcycle.plate || '—'}</span>
+              </div>
+              <div className="summary-row">
+                <span className="summary-label">Color</span>
+                <span className="summary-value">{motorcycle.color || 'Sin definir'}</span>
               </div>
             </div>
-          </div>
+          </aside>
         </div>
       </div>
     </div>

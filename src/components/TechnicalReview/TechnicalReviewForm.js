@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ClipboardCheck, Bike, ArrowLeft, Save, Paperclip, X } from 'lucide-react';
+import { ArrowLeft, Bike, ClipboardCheck, Paperclip, Save, X } from 'lucide-react';
 import { fetchTechnicalReviewRecordById, createTechnicalReviewRecord, updateTechnicalReviewRecord } from '../../services/technicalReview';
 import { fetchMotorcycles } from '../../services/motorcycles';
 import Swal from 'sweetalert2';
 import { FormSkeleton } from '../ui/Skeleton';
 import DateInput from '../ui/DateInput';
+import { formatDate } from '../../utils/format';
 
 const TechnicalReviewForm = () => {
   const [reviewRecord, setReviewRecord] = useState({
@@ -27,7 +28,7 @@ const TechnicalReviewForm = () => {
     const loadData = async () => {
       try {
         setLoading(true);
-        const motos = await fetchMotorcycles();
+        const motos = await fetchMotorcycles({ includeArchived: true });
         setMotorcycles(motos);
 
         if (id) {
@@ -52,7 +53,7 @@ const TechnicalReviewForm = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setReviewRecord(prev => ({ ...prev, [name]: value }));
+    setReviewRecord((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleFileChange = (e) => {
@@ -65,12 +66,12 @@ const TechnicalReviewForm = () => {
     }
 
     setFile(f);
-    setReviewRecord(prev => ({ ...prev, fileName: f.name }));
+    setReviewRecord((prev) => ({ ...prev, fileName: f.name }));
   };
 
   const handleRemoveFile = () => {
     setFile(null);
-    setReviewRecord(prev => ({ ...prev, fileName: '', fileUrl: '' }));
+    setReviewRecord((prev) => ({ ...prev, fileName: '', fileUrl: '' }));
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -117,116 +118,112 @@ const TechnicalReviewForm = () => {
   }
 
   return (
-    <div className="module-page max-w-5xl mx-auto">
-      <button
-        onClick={() => navigate('/technical-review')}
-        className="flex items-center gap-1.5 text-sm font-medium text-slate-500 transition-colors hover:text-slate-700"
-      >
-        <ArrowLeft className="w-4 h-4" />
+    <div className="page">
+      <button type="button" onClick={() => navigate('/technical-review')} className="back-link">
+        <ArrowLeft className="h-4 w-4" />
         Volver al historial
       </button>
 
-      <div className="module-form-shell">
-        <div className="h-2 bg-gradient-to-r from-purple-600 via-fuchsia-500 to-purple-400" />
-        <div className="grid gap-0 lg:grid-cols-[1.25fr_0.75fr]">
-          <div className="p-6 md:p-8">
-            <div className="mb-8 flex items-start gap-4">
-              <div className="rounded-2xl bg-purple-50 p-3 text-purple-600 shadow-sm">
-                <ClipboardCheck className="w-6 h-6" />
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold text-slate-800">{id ? 'Editar Revisión Técnico-Mecánica' : 'Agregar Nueva Revisión Técnico-Mecánica'}</h2>
-                <p className="mt-1 text-sm text-slate-500">Mantén el control de la revisión actual y la próxima fecha obligatoria.</p>
-              </div>
-            </div>
+      <div className="form-shell">
+        <div className="form-head">
+          <span className="page-icon page-icon--purple">
+            <ClipboardCheck className="h-6 w-6" strokeWidth={1.8} />
+          </span>
+          <div>
+            <h1 className="form-title">{id ? 'Editar revisión técnico-mecánica' : 'Agregar revisión técnico-mecánica'}</h1>
+            <p className="form-subtitle">Registra la fecha de la revisión y cuándo toca la próxima inspección.</p>
+          </div>
+        </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className="module-label" htmlFor="motorcyclePlate">
-                Motocicleta
-              </label>
-              <div className="relative">
-                <Bike className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <div className="form-grid">
+          <form onSubmit={handleSubmit} className="form-main">
+            <div className="field">
+              <label className="field-label" htmlFor="motorcyclePlate">Motocicleta</label>
+              <div className="input-wrap">
+                <Bike className="input-icon" />
                 <select
                   id="motorcyclePlate"
                   name="motorcyclePlate"
                   value={reviewRecord.motorcyclePlate}
                   onChange={handleChange}
-                  className="module-input-with-icon appearance-none"
+                  className="input input-with-icon"
                   required
                 >
                   <option value="" disabled>Selecciona una motocicleta</option>
-                  {motorcycles.map(moto => (
-                    <option key={moto.plate} value={moto.plate}>{moto.plate} ({moto.brand} {moto.model})</option>
-                  ))}
+                  {motorcycles
+                    .filter((moto) => !moto.isArchived || moto.plate === reviewRecord.motorcyclePlate)
+                    .map((moto) => (
+                      <option key={moto.plate} value={moto.plate}>
+                        {moto.plate} · {moto.brand} {moto.model}{moto.isArchived ? ' (archivada)' : ''}
+                      </option>
+                    ))}
                 </select>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="module-label" htmlFor="reviewDate">
-                  Fecha de Revisión
-                </label>
+            <div className="form-grid-2">
+              <div className="field">
+                <label className="field-label" htmlFor="reviewDate">Fecha de revisión</label>
                 <DateInput id="reviewDate" name="reviewDate" value={reviewRecord.reviewDate} onChange={handleChange} required />
               </div>
-              <div>
-                <label className="module-label" htmlFor="nextReviewDate">
-                Próxima Revisión
-                </label>
+              <div className="field">
+                <label className="field-label" htmlFor="nextReviewDate">Próxima revisión</label>
                 <DateInput id="nextReviewDate" name="nextReviewDate" value={reviewRecord.nextReviewDate} onChange={handleChange} required />
               </div>
             </div>
 
-            <div className="flex items-center gap-3 pt-2">
-              <button
-                type="submit"
-                disabled={saving}
-                className="module-action-primary flex-1 bg-purple-600 hover:bg-purple-700 disabled:translate-y-0 disabled:opacity-50"
-              >
-                <Save className="w-4 h-4" />
-                {saving ? 'Guardando...' : id ? 'Actualizar Revisión' : 'Agregar Revisión'}
+            <div className="form-actions">
+              <button type="submit" disabled={saving} className="btn btn-primary btn--purple">
+                <Save className="h-4 w-4" />
+                {saving ? 'Guardando...' : id ? 'Actualizar revisión' : 'Agregar revisión'}
               </button>
-              <button
-                type="button"
-                onClick={() => navigate('/technical-review')}
-                className="flex-1 rounded-2xl bg-slate-100 px-5 py-3 font-semibold text-slate-700 transition-colors hover:bg-slate-200"
-              >
+              <button type="button" onClick={() => navigate('/technical-review')} className="btn btn-secondary">
                 Cancelar
               </button>
             </div>
-            </form>
-          </div>
+          </form>
 
-          <div className="border-t border-slate-100 bg-slate-50/70 p-6 md:p-8 lg:border-l lg:border-t-0">
-            <p className="text-sm font-semibold text-slate-800">Archivo adjunto</p>
-            <p className="mt-1 text-sm text-slate-500">Adjunta el soporte de la revisión o el certificado técnico-mecánico.</p>
+          <aside className="form-aside">
+            <div>
+              <p className="field-label !mb-1">Archivo adjunto</p>
+              <p className="field-hint !mt-0">Adjunta el soporte de la revisión o el certificado técnico-mecánico.</p>
+            </div>
 
-            <div className="mt-5">
-              <label className="module-label">
-                Archivo Adjunto
-              </label>
+            <div>
               {reviewRecord.fileName ? (
-                <div className="rounded-[24px] border border-purple-200 bg-purple-50 p-4">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Paperclip className="w-4 h-4 text-purple-600 shrink-0" />
-                    <span className="text-sm text-purple-800 truncate">{reviewRecord.fileName}</span>
+                <div className="file-card file-card--purple">
+                  <div className="file-card-info">
+                    <Paperclip className="h-4 w-4 shrink-0" />
+                    <span>{reviewRecord.fileName}</span>
                   </div>
-                  <button type="button" onClick={handleRemoveFile} className="mt-3 rounded-xl bg-white px-3 py-2 text-sm font-medium text-purple-700 transition-colors hover:bg-purple-100">
-                    <X className="w-4 h-4 text-purple-600" />
+                  <button
+                    type="button"
+                    onClick={handleRemoveFile}
+                    className="file-card-remove"
+                    aria-label="Quitar archivo adjunto"
+                  >
+                    <X className="h-4 w-4" />
                   </button>
                 </div>
               ) : (
                 <div
+                  role="button"
+                  tabIndex={0}
                   onClick={() => fileInputRef.current?.click()}
-                  className="module-upload module-upload-active flex-col justify-center rounded-[24px] border-purple-200 bg-gradient-to-br from-purple-50 to-fuchsia-50 text-center"
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  className="upload-box upload-box--purple is-clickable"
                 >
-                  <div className="rounded-full bg-white p-4 text-purple-600 shadow-sm">
-                    <Paperclip className="w-6 h-6" />
-                  </div>
+                  <span className="upload-icon">
+                    <Paperclip className="h-5 w-5" />
+                  </span>
                   <div>
-                    <p className="text-sm font-medium text-slate-700">Haz clic para adjuntar un archivo</p>
-                    <p className="text-xs text-slate-500">PDF o imagen, hasta 5 MB.</p>
+                    <p className="upload-title">Adjuntar archivo</p>
+                    <p className="upload-hint">PDF o imagen · máximo 5 MB</p>
                   </div>
                 </div>
               )}
@@ -239,24 +236,22 @@ const TechnicalReviewForm = () => {
               />
             </div>
 
-            <div className="mt-6 rounded-[24px] bg-slate-900 p-5 text-white">
-              <p className="text-sm font-semibold">Vista rápida</p>
-              <div className="mt-4 space-y-3 text-sm text-slate-300">
-                <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
-                  <span>Motocicleta</span>
-                  <span className="font-semibold text-white">{reviewRecord.motorcyclePlate || '-'}</span>
-                </div>
-                <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
-                  <span>Revisión</span>
-                  <span className="font-semibold text-white">{reviewRecord.reviewDate || '-'}</span>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span>Próxima</span>
-                  <span className="font-semibold text-white">{reviewRecord.nextReviewDate || '-'}</span>
-                </div>
+            <div className="summary-card">
+              <p className="summary-title">Vista rápida</p>
+              <div className="summary-row">
+                <span className="summary-label">Motocicleta</span>
+                <span className="summary-value">{reviewRecord.motorcyclePlate || '—'}</span>
+              </div>
+              <div className="summary-row">
+                <span className="summary-label">Revisión</span>
+                <span className="summary-value">{reviewRecord.reviewDate ? formatDate(reviewRecord.reviewDate) : '—'}</span>
+              </div>
+              <div className="summary-row">
+                <span className="summary-label">Próxima</span>
+                <span className="summary-value">{reviewRecord.nextReviewDate ? formatDate(reviewRecord.nextReviewDate) : '—'}</span>
               </div>
             </div>
-          </div>
+          </aside>
         </div>
       </div>
     </div>

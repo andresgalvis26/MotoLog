@@ -12,6 +12,7 @@
 | Funcionalidad | Descripción |
 |---|---|
 | **Gestión de motos** | CRUD completo: registrar, editar, listar y eliminar motocicletas con foto |
+| **Archivar motos** | Oculta una moto de la flota activa sin borrar sus documentos ni historial; se puede reactivar cuando quieras |
 | **Control SOAT** | Registro de pólizas con fechas de emisión y vencimiento, alerta de expiración |
 | **Revisión técnico-mecánica** | Seguimiento de fechas de revisión y próxima revisión |
 | **Historial de mantenimiento** | Registro de tipo, kilometraje, costo, descripción y próximo control con estado pendiente/realizado |
@@ -213,6 +214,7 @@ MotoLog ya no expone el panel principal de forma pública.
 | `/motorcycles` | `MotorcycleList` | Listado de motocicletas |
 | `/motorcycles/new` | `MotorcycleForm` | Registrar nueva moto |
 | `/motorcycles/edit/:plate` | `MotorcycleForm` | Editar moto por placa |
+| `/motorcycles/:plate/history` | `MotorcycleHistory` | Historial cronológico de la moto |
 | `/soat` | `SOATHistory` | Historial de SOAT |
 | `/soat/new` | `SOATForm` | Registrar nuevo SOAT |
 | `/soat/edit/:id` | `SOATForm` | Editar registro SOAT |

@@ -1,7 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Bike, Wrench, ShieldCheck, ClipboardCheck, ArrowRight, Activity, Sparkles, ChevronRight, AlertTriangle, TimerReset, CalendarDays } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  Bike,
+  ClipboardCheck,
+  Gauge,
+  Plus,
+  ShieldCheck,
+  Wrench,
+} from 'lucide-react';
 import { DayPicker } from 'react-day-picker';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -9,72 +18,46 @@ import { fetchMotorcycles } from '../services/motorcycles';
 import { fetchSoatRecords } from '../services/soat';
 import { fetchTechnicalReviewRecords } from '../services/technicalReview';
 import { fetchMaintenanceRecords } from '../services/maintenance';
-import { CardGridSkeleton, PageHeaderSkeleton, SkeletonBox, StatsSkeleton } from './ui/Skeleton';
 import { getExpiryMeta, parseDateOnly, getToday } from '../utils/expiry';
+import { formatDate, formatKm } from '../utils/format';
+import { PageHeader } from './ui/Primitives';
 
-const COLORS = {
-  active: '#22c55e',
-  expired: '#ef4444',
+const STATUS_CHIP = {
+  expired: 'chip--red',
+  urgent: 'chip--amber',
+  warning: 'chip--amber',
+  healthy: 'chip--green',
+  unknown: 'chip--neutral',
 };
 
-const PIE_COLORS = ['#22c55e', '#ef4444'];
-
-const MODULE_THEME = {
-  blue: { light: 'bg-blue-50', hover: 'group-hover:bg-blue-100', icon: 'text-blue-600', dark: 'text-blue-600' },
-  green: { light: 'bg-green-50', hover: 'group-hover:bg-green-100', icon: 'text-green-600', dark: 'text-green-600' },
-  purple: { light: 'bg-purple-50', hover: 'group-hover:bg-purple-100', icon: 'text-purple-600', dark: 'text-purple-600' },
-  orange: { light: 'bg-orange-50', hover: 'group-hover:bg-orange-100', icon: 'text-orange-600', dark: 'text-orange-600' },
+const STATUS_TONE = {
+  expired: 'red',
+  urgent: 'amber',
+  warning: 'amber',
+  healthy: 'green',
+  unknown: 'orange',
 };
 
-const STATUS_STYLE = {
-  expired: {
-    chip: 'bg-red-100 text-red-700',
-    bar: 'bg-red-500',
-    track: 'bg-red-100',
-  },
-  urgent: {
-    chip: 'bg-amber-100 text-amber-700',
-    bar: 'bg-amber-500',
-    track: 'bg-amber-100',
-  },
-  warning: {
-    chip: 'bg-yellow-100 text-yellow-700',
-    bar: 'bg-yellow-500',
-    track: 'bg-yellow-100',
-  },
-  healthy: {
-    chip: 'bg-emerald-100 text-emerald-700',
-    bar: 'bg-emerald-500',
-    track: 'bg-emerald-100',
-  },
-  unknown: {
-    chip: 'bg-slate-100 text-slate-700',
-    bar: 'bg-slate-400',
-    track: 'bg-slate-100',
-  },
+const STATUS_COLOR = {
+  expired: 'var(--red)',
+  urgent: 'var(--amber)',
+  warning: 'var(--amber)',
+  healthy: 'var(--green)',
+  unknown: 'var(--muted-2)',
 };
 
 const CALENDAR_EVENT_THEME = {
   SOAT: {
-    dot: 'bg-green-500',
-    dotSoft: 'bg-green-200',
-    chip: 'bg-green-100 text-green-700',
-    border: 'border-green-200',
-    soft: 'bg-green-50',
+    dot: 'cal-dot--soat',
+    chip: 'chip--green',
   },
   'Revision T-M': {
-    dot: 'bg-purple-500',
-    dotSoft: 'bg-purple-200',
-    chip: 'bg-purple-100 text-purple-700',
-    border: 'border-purple-200',
-    soft: 'bg-purple-50',
+    dot: 'cal-dot--tm',
+    chip: 'chip--purple',
   },
   Mantenimiento: {
-    dot: 'bg-orange-500',
-    dotSoft: 'bg-orange-200',
-    chip: 'bg-orange-100 text-orange-700',
-    border: 'border-orange-200',
-    soft: 'bg-orange-50',
+    dot: 'cal-dot--maint',
+    chip: 'chip--orange',
   },
 };
 
@@ -84,120 +67,105 @@ const CALENDAR_TYPE_SHORT = {
   Mantenimiento: 'MTO',
 };
 
-const getDaySummaryLabel = (dayEvents) => {
-  if (dayEvents.length === 0) return '';
-
-  const uniqueTypes = [...new Set(dayEvents.map((event) => event.type))];
-  if (uniqueTypes.length === 1) {
-    return `${dayEvents.length} ${CALENDAR_TYPE_SHORT[uniqueTypes[0]]}`;
-  }
-
-  return `${dayEvents.length} REG`;
-};
-
 const isSameCalendarDate = (left, right) => {
   if (!left || !right) return false;
-
   return left.getFullYear() === right.getFullYear()
     && left.getMonth() === right.getMonth()
     && left.getDate() === right.getDate();
 };
 
-const StatCard = ({ icon: Icon, label, value, color, helper }) => (
-  <div className="surface-card surface-card-hover p-5 md:p-6">
-    <div className="flex items-start justify-between gap-4">
-      <div>
-        <p className="text-sm font-medium text-slate-500">{label}</p>
-        <p className="mt-2 text-3xl font-bold tracking-tight text-slate-800">{value}</p>
-        <p className="mt-2 text-xs font-medium uppercase tracking-[0.16em] text-slate-400">{helper}</p>
-      </div>
-      <div className={`rounded-2xl p-3 shadow-sm ${color}`}>
-        <Icon className="w-6 h-6 text-white" />
-      </div>
+const getDaySummaryLabel = (dayEvents) => {
+  if (dayEvents.length === 0) return '';
+  const uniqueTypes = [...new Set(dayEvents.map((event) => event.type))];
+  if (uniqueTypes.length === 1) return `${dayEvents.length} ${CALENDAR_TYPE_SHORT[uniqueTypes[0]]}`;
+  return `${dayEvents.length} REG`;
+};
+
+const KpiItem = ({ icon: Icon, label, value, tone, helper }) => (
+  <div className="kpi-item">
+    <span className={`kpi-icon kpi-icon--${tone}`}>
+      <Icon className="h-5 w-5" strokeWidth={1.9} />
+    </span>
+    <div className="kpi-copy">
+      <p className="kpi-label">{label}</p>
+      <p className="kpi-value">{value}</p>
+      <p className="kpi-help">{helper}</p>
     </div>
   </div>
 );
 
-const QuickActionCard = ({ to, icon: Icon, label, description, theme }) => (
-  <Link to={to} className="surface-card surface-card-hover group flex flex-col items-start p-6 text-left">
-    <div className={`mb-4 rounded-2xl p-4 ${theme.light} ${theme.hover} transition-colors`}>
-      <Icon className={`w-8 h-8 ${theme.icon} transition-colors`} />
-    </div>
-    <h3 className="text-lg font-semibold text-slate-800">{label}</h3>
-    <p className="mt-1 text-sm text-slate-500">{description}</p>
-    <div className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-slate-500 transition-colors group-hover:text-slate-800">
-      Abrir
-      <ArrowRight className={`w-4 h-4 ${theme.dark}`} />
-    </div>
-  </Link>
-);
-
-const DonutChartCard = ({ title, data }) => (
-  <div className="surface-card p-6">
-    <h3 className="mb-4 text-lg font-semibold text-slate-800">{title}</h3>
-    <div className="flex items-center justify-center gap-4">
-      <ResponsiveContainer width={160} height={160}>
-        <PieChart>
-          <Pie data={data} cx="50%" cy="50%" innerRadius={50} outerRadius={70} dataKey="value" startAngle={90} endAngle={-270}>
-            {data.map((entry, index) => (
-              <Cell key={entry.name} fill={PIE_COLORS[index]} />
-            ))}
-          </Pie>
-        </PieChart>
-      </ResponsiveContainer>
-      <div className="space-y-2">
-        {data.map((item) => (
-          <div key={item.name} className="flex items-center gap-2 text-sm text-slate-600">
-            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-            <span>{item.name}: <strong>{item.value}</strong></span>
-          </div>
-        ))}
-        <p className="mt-2 text-xs text-slate-400">Total: {data.reduce((a, b) => a + b.value, 0)} registros</p>
-      </div>
-    </div>
-  </div>
-);
-
-const ExpiryAlertCard = ({ item }) => {
-  const style = STATUS_STYLE[item.meta.status] || STATUS_STYLE.unknown;
-
+const HealthRow = ({ label, icon: Icon, active, expired }) => {
+  const total = active + expired;
+  const percent = total > 0 ? Math.round((active / total) * 100) : 0;
   return (
-    <div className="rounded-[24px] border border-slate-200/80 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/70">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-slate-800">{item.plate}</p>
-          <p className="mt-1 text-xs uppercase tracking-[0.14em] text-slate-400">{item.kind}</p>
-        </div>
-        <span className={`soft-chip ${style.chip}`}>{item.meta.label}</span>
+    <div className="health-row">
+      <div className="health-top">
+        <span className="health-name">
+          <Icon className="h-4 w-4" />
+          {label}
+        </span>
+        <span className="health-counts">
+          {total > 0 ? `${active} vigente${active === 1 ? '' : 's'} · ${expired} vencido${expired === 1 ? '' : 's'}` : 'Sin registros'}
+        </span>
       </div>
-      <p className="mt-3 text-sm text-slate-500">Vence el {item.date}</p>
-      <div className={`mt-4 h-2 w-full overflow-hidden rounded-full ${style.track}`}>
-        <div className={`h-full rounded-full ${style.bar}`} style={{ width: `${item.meta.progress}%` }} />
+      <div className="health-bar" aria-label={`${percent}% vigente`}>
+        {total > 0 ? (
+          <>
+            <span className="health-bar-ok" style={{ width: `${percent}%` }} />
+            <span className="health-bar-bad" style={{ width: `${100 - percent}%` }} />
+          </>
+        ) : null}
       </div>
-      <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
-        <span>Vida util restante</span>
-        <span>{item.meta.progress}%</span>
+      <div className="health-meta">
+        <span className="health-percent">{total > 0 ? `${percent}% al día` : 'Agrega un registro para ver el estado'}</span>
+        {total > 0 ? <span className="health-percent">{total} registro{total === 1 ? '' : 's'}</span> : null}
       </div>
     </div>
   );
 };
 
-const MaintenanceAlertCard = ({ item }) => (
-  <div className="rounded-[24px] border border-slate-200/80 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/70">
-    <div className="flex items-start justify-between gap-3">
-      <div>
-        <p className="text-sm font-semibold text-slate-800">{item.plate}</p>
-        <p className="mt-1 text-xs uppercase tracking-[0.14em] text-slate-400">Mantenimiento</p>
+const DocAlertRow = ({ item }) => {
+  const Icon = item.kind === 'SOAT' ? ShieldCheck : ClipboardCheck;
+  const tone = STATUS_TONE[item.meta.status] || 'amber';
+  return (
+    <div className="alert-row">
+      <span className={`alert-icon alert-icon--${tone}`}>
+        <Icon className="h-4 w-4" strokeWidth={1.9} />
+      </span>
+      <div className="alert-main">
+        <div className="alert-title">
+          <span>{item.kind}</span>
+          <span className={`chip ${STATUS_CHIP[item.meta.status] || 'chip--neutral'}`}>{item.plate}</span>
+        </div>
+        <p className="alert-meta">Vence el {formatDate(item.date)}</p>
       </div>
-      <span className="soft-chip bg-blue-100 text-blue-700">{item.nextMaintenanceMileage} km</span>
+      <div className="alert-side">
+        <span className="alert-days">{item.meta.label}</span>
+        <span className="alert-progress" style={{ color: STATUS_COLOR[item.meta.status] || 'var(--muted-2)' }}>
+          <span style={{ width: `${Math.max(6, item.meta.progress)}%` }} />
+        </span>
+      </div>
     </div>
-    <p className="mt-3 text-sm text-slate-500">{item.maintenanceType}</p>
-    <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-blue-100">
-      <div className="h-full w-full rounded-full bg-blue-500" />
+  );
+};
+
+const MaintenanceAlertRow = ({ item }) => (
+  <div className="alert-row">
+    <span className="alert-icon alert-icon--orange">
+      <Wrench className="h-4 w-4" strokeWidth={1.9} />
+    </span>
+    <div className="alert-main">
+      <div className="alert-title">
+        <span>{item.maintenanceType}</span>
+        <span className="chip chip--neutral">{item.plate}</span>
+      </div>
+      <p className="alert-meta">
+        {item.nextMaintenanceMileage != null ? `Próximo control a ${formatKm(item.nextMaintenanceMileage)}` : 'Control programado'}
+        {item.nextMaintenanceDate ? ` · ${formatDate(item.nextMaintenanceDate)}` : ''}
+      </p>
     </div>
-    <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
-      <span>Próximo control programado</span>
-      <span>{item.nextMaintenanceMileage} km</span>
+    <div className="alert-side">
+      <span className="alert-days">Programado</span>
     </div>
   </div>
 );
@@ -247,30 +215,24 @@ const DashboardCalendarCard = ({ events }) => {
 
     return (
       <button {...buttonProps} title={summary || undefined}>
-        <div className="flex h-full w-full flex-col justify-between gap-1 p-1 sm:p-1.5">
-          <div className="flex items-start justify-between gap-1">
-            <span className="text-xs font-semibold leading-none sm:text-sm">{date.getDate()}</span>
-            {dayEvents.length > 0 ? (
-              <span className="inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-slate-900/90 px-1.5 py-0.5 text-[0.55rem] font-bold leading-none text-white shadow-sm dark:bg-blue-600/90 sm:text-[0.6rem]">
-                {dayEvents.length}
-              </span>
-            ) : null}
-          </div>
+        <div className="cal-day-inner">
+          <span className="cal-day-number">{date.getDate()}</span>
           {!modifiers.outside && types.length > 0 ? (
-            <div className="flex flex-col items-center gap-1 pb-0.5">
-              <span className="inline-flex rounded-full bg-white/95 px-2 py-1 text-[0.5rem] font-extrabold uppercase leading-none tracking-[0.14em] text-slate-800 shadow-sm ring-1 ring-black/5 sm:px-2.5 sm:text-[0.58rem] dark:bg-slate-950/90 dark:text-slate-100 dark:ring-white/10">
-                {daySummaryLabel}
-              </span>
-              <div className="hidden items-center justify-center gap-1 sm:flex">
+            <>
+              <span className="cal-day-label">{daySummaryLabel}</span>
+              <span className="cal-event-dots">
                 {types.map((type) => (
                   <span
                     key={type}
-                    className={`h-1.5 w-1.5 rounded-full ${CALENDAR_EVENT_THEME[type]?.dot || 'bg-slate-400'}`}
+                    className={`cal-event-dot ${CALENDAR_EVENT_THEME[type]?.dot || 'cal-dot--maint'}`}
                   />
                 ))}
-              </div>
-            </div>
-          ) : <span className="hidden sm:block" />}
+              </span>
+            </>
+          ) : null}
+          {!modifiers.outside && dayEvents.length > 0 ? (
+            <span className="cal-day-count">{dayEvents.length}</span>
+          ) : null}
         </div>
       </button>
     );
@@ -278,36 +240,33 @@ const DashboardCalendarCard = ({ events }) => {
 
   const handleMonthChange = (nextMonth) => {
     setMonth(nextMonth);
-
     const firstEventInMonth = [...events]
       .filter((event) => event.dateObj && event.dateObj.getMonth() === nextMonth.getMonth() && event.dateObj.getFullYear() === nextMonth.getFullYear())
       .sort((a, b) => a.dateObj - b.dateObj)[0];
-
     setSelectedDate(firstEventInMonth?.dateObj || new Date(nextMonth.getFullYear(), nextMonth.getMonth(), 1));
   };
 
   return (
-    <div className="surface-card p-4 sm:p-6">
-      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <div className="panel calendar-panel">
+      <div className="panel-head">
         <div>
-          <h3 className="text-lg font-semibold text-slate-800">Calendario de Registros</h3>
-          <p className="mt-1 text-sm text-slate-500">Visualiza cuándo se registraron SOAT, revisiones técnico-mecánicas y mantenimientos.</p>
-          <p className="mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-            {format(month, 'MMMM yyyy', { locale: es })}: {sortedMonthEvents.length} registro{sortedMonthEvents.length === 1 ? '' : 's'} en {monthEventDays} dia{monthEventDays === 1 ? '' : 's'} con actividad
+          <h2 className="panel-title">Calendario de registros</h2>
+          <p className="panel-subtitle">
+            {format(month, 'MMMM yyyy', { locale: es })} · {sortedMonthEvents.length} registro{sortedMonthEvents.length === 1 ? '' : 's'} en {monthEventDays} día{monthEventDays === 1 ? '' : 's'} con actividad
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {Object.entries(CALENDAR_EVENT_THEME).map(([label, theme]) => (
-            <span key={label} className={`soft-chip ${theme.chip}`}>
-              <span className={`mr-2 h-2 w-2 rounded-full ${theme.dot}`} />
+            <span key={label} className={`chip ${theme.chip}`}>
+              <span className={`cal-event-dot ${theme.dot}`} />
               {label}
             </span>
           ))}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
-        <div className="rounded-[24px] border border-slate-200/80 bg-slate-50/80 p-3 sm:p-4 dark:border-slate-800 dark:bg-slate-900/70">
+      <div className="calendar-layout">
+        <div className="calendar-surface">
           <DayPicker
             mode="single"
             month={month}
@@ -323,68 +282,61 @@ const DashboardCalendarCard = ({ events }) => {
               maintenanceEvent: maintenanceDays,
             }}
             modifiersClassNames={{
-              hasEvent: 'motolog-calendar-has-event',
-              soatEvent: 'motolog-calendar-soat-event',
-              tmEvent: 'motolog-calendar-tm-event',
-              maintenanceEvent: 'motolog-calendar-maintenance-event',
+              soatEvent: 'cal-soat-event',
+              tmEvent: 'cal-tm-event',
+              maintenanceEvent: 'cal-maint-event',
             }}
-            className="motolog-day-picker motolog-dashboard-calendar"
+            className="cal-root"
             classNames={{
-              root: 'w-full text-sm text-slate-700 dark:text-slate-200',
-              months: 'w-full',
-              month: 'w-full space-y-4',
-              month_caption: 'flex items-center justify-between gap-3 px-1',
-              caption_label: 'text-base font-semibold capitalize text-slate-800 dark:text-slate-100',
-              nav: 'flex items-center gap-1',
-              button_previous: 'inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100',
-              button_next: 'inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100',
-              chevron: 'h-4 w-4 fill-current',
-              month_grid: 'w-full border-separate border-spacing-0.5 sm:border-spacing-1',
-              weekdays: 'grid grid-cols-7 gap-1',
-              weekday: 'py-2 text-center text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500',
-              week: 'grid grid-cols-7 gap-1',
-              day: 'aspect-square min-h-[3.35rem] w-full sm:min-h-[4.2rem] lg:min-h-[4.6rem]',
-              day_button: 'flex h-full min-h-[3.35rem] w-full items-stretch justify-center rounded-2xl border border-transparent bg-white/70 p-0 text-sm font-medium text-slate-700 transition-all hover:border-slate-200 hover:bg-white hover:text-slate-900 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-white sm:min-h-[4.2rem] lg:min-h-[4.6rem]',
-              selected: 'rounded-2xl border-slate-900/20 ring-2 ring-slate-900/15 shadow-[0_12px_30px_-18px_rgba(15,23,42,0.55)] dark:border-blue-500/30 dark:ring-blue-500/35',
-              today: 'font-bold text-blue-600 dark:text-blue-400',
-              outside: 'text-slate-300 dark:text-slate-600',
-              disabled: 'cursor-not-allowed text-slate-300 dark:text-slate-600',
+              root: 'cal-root',
+              months: 'cal-months',
+              month: 'cal-month',
+              month_caption: 'cal-caption',
+              caption_label: 'cal-caption-label',
+              nav: 'cal-nav',
+              button_previous: 'cal-nav-btn cal-prev',
+              button_next: 'cal-nav-btn cal-next',
+              chevron: 'cal-chevron',
+              month_grid: 'cal-grid',
+              weekdays: 'cal-weekdays',
+              weekday: 'cal-weekday',
+              week: 'cal-week',
+              day: 'cal-day',
+              day_button: 'cal-day-btn',
+              selected: 'cal-selected',
+              today: 'cal-today',
+              outside: 'cal-outside',
+              disabled: 'cal-disabled',
             }}
             components={{ DayButton: CalendarDayButton }}
           />
         </div>
 
-        <div className="space-y-4 xl:sticky xl:top-24 xl:self-start">
-          <div className="rounded-[24px] bg-slate-900 p-5 text-white">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Fecha seleccionada</p>
-            <h4 className="mt-2 text-xl font-semibold capitalize">{format(selectedDate, "d 'de' MMMM, yyyy", { locale: es })}</h4>
+        <div className="calendar-side">
+          <div className="cal-summary-card">
+            <p className="cal-summary-label">Fecha seleccionada</p>
+            <p className="cal-summary-date">{format(selectedDate, "d 'de' MMMM, yyyy", { locale: es })}</p>
             {selectedTypes.length > 0 ? (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="cal-summary-chips">
                 {selectedTypes.map((type) => {
                   const theme = CALENDAR_EVENT_THEME[type] || CALENDAR_EVENT_THEME.Mantenimiento;
-                  return <span key={type} className={`soft-chip ${theme.chip}`}>{type}</span>;
+                  return <span key={type} className={`chip ${theme.chip}`}>{type}</span>;
                 })}
               </div>
             ) : null}
-            <p className="mt-2 text-sm text-slate-300">
+            <p className="cal-summary-text">
               {selectedEvents.length > 0
-                ? `${selectedEvents.length} registro${selectedEvents.length === 1 ? '' : 's'} encontrado${selectedEvents.length === 1 ? '' : 's'} para este día.`
-                : 'No hay registros cargados para esta fecha del mes visible.'}
+                ? `${selectedEvents.length} registro${selectedEvents.length === 1 ? '' : 's'} para este día. ${selectedEvents[0].title} · ${selectedEvents[0].plate}${selectedEvents.length > 1 ? ` y ${selectedEvents.length - 1} más` : ''}.`
+                : 'Sin registros para esta fecha. Elige otro día del calendario.'}
             </p>
-            {selectedEvents.length > 0 ? (
-              <p className="mt-2 text-sm text-slate-400">
-                {selectedEvents[0].title} para {selectedEvents[0].plate}
-                {selectedEvents.length > 1 ? ` y ${selectedEvents.length - 1} más` : ''}.
-              </p>
-            ) : null}
           </div>
 
-          <div className="rounded-[24px] border border-slate-200/80 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/70">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold text-slate-800">Resumen del mes</p>
-              <span className="soft-chip bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">{sortedMonthEvents.length} eventos</span>
+          <div className="cal-month-list">
+            <div className="cal-month-list-head">
+              <span className="cal-month-list-title">Registros del mes</span>
+              <span className="chip chip--neutral">{sortedMonthEvents.length} eventos</span>
             </div>
-            <div className="space-y-3">
+            <div className="cal-event-list">
               {sortedMonthEvents.length > 0 ? (
                 sortedMonthEvents.map((event) => {
                   const theme = CALENDAR_EVENT_THEME[event.type] || CALENDAR_EVENT_THEME.Mantenimiento;
@@ -397,25 +349,21 @@ const DashboardCalendarCard = ({ events }) => {
                         setSelectedDate(event.dateObj);
                         navigate(event.route);
                       }}
-                      className={`w-full rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm ${theme.border} ${theme.soft} ${isSelected ? 'ring-2 ring-slate-900/10 dark:ring-blue-500/40' : ''} dark:border-slate-700 dark:bg-slate-900`}
+                      className="cal-event-item"
+                      style={isSelected ? { borderColor: 'var(--forest)' } : undefined}
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <span className={`soft-chip ${theme.chip}`}>{event.type}</span>
-                          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">{format(event.dateObj, "d 'de' MMM", { locale: es })}</p>
-                          <p className="mt-3 text-sm font-semibold text-slate-800">{event.plate}</p>
-                          <p className="mt-1 text-sm text-slate-500">{event.title}</p>
-                          <p className="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Abrir registro</p>
-                        </div>
-                        <CalendarDays className="h-5 w-5 text-slate-300" />
-                      </div>
+                      <span className="cal-event-item-main">
+                        <span className="cal-event-item-date">
+                          {format(event.dateObj, "d 'de' MMM", { locale: es })} · {event.plate}
+                        </span>
+                        <span className="cal-event-item-title">{event.title}</span>
+                      </span>
+                      <span className={`cal-event-dot ${theme.dot}`} />
                     </button>
                   );
                 })
               ) : (
-                <div className="rounded-2xl bg-white p-4 text-sm text-slate-500 dark:bg-slate-950/50">
-                  Este mes no tiene registros. Navega a otro mes para inspeccionar SOAT, RTM y mantenimiento.
-                </div>
+                <p className="empty-inline">Este mes no tiene registros. Navega a otro mes para inspeccionar SOAT, RTM y mantenimiento.</p>
               )}
             </div>
           </div>
@@ -428,6 +376,7 @@ const DashboardCalendarCard = ({ events }) => {
 function Home() {
   const [stats, setStats] = useState({
     motorcycles: 0,
+    archivedMotorcycles: 0,
     soatActive: 0,
     soatExpired: 0,
     tmActive: 0,
@@ -447,12 +396,18 @@ function Home() {
   useEffect(() => {
     const loadDashboard = async () => {
       try {
-        const [motorcycles, soatRecords, tmRecords, maintenanceRecords] = await Promise.all([
-          fetchMotorcycles(),
+        const [allMotorcycles, allSoatRecords, allTmRecords, allMaintenanceRecords] = await Promise.all([
+          fetchMotorcycles({ includeArchived: true }),
           fetchSoatRecords(),
           fetchTechnicalReviewRecords(),
           fetchMaintenanceRecords(),
         ]);
+
+        const activeMotorcycles = allMotorcycles.filter((moto) => !moto.isArchived);
+        const activePlates = new Set(activeMotorcycles.map((moto) => moto.plate));
+        const soatRecords = allSoatRecords.filter((record) => activePlates.has(record.motorcyclePlate));
+        const tmRecords = allTmRecords.filter((record) => activePlates.has(record.motorcyclePlate));
+        const maintenanceRecords = allMaintenanceRecords.filter((record) => activePlates.has(record.motorcyclePlate));
 
         const soatMetas = soatRecords.map((record) => ({
           ...record,
@@ -466,7 +421,6 @@ function Home() {
 
         const soatActive = soatMetas.filter((r) => r.meta.daysRemaining >= 0).length;
         const soatExpired = soatMetas.length - soatActive;
-
         const tmActive = tmMetas.filter((r) => r.meta.daysRemaining >= 0).length;
         const tmExpired = tmMetas.length - tmActive;
 
@@ -481,23 +435,32 @@ function Home() {
           .slice(0, 6);
 
         const maintenanceAlerts = maintenanceRecords
-          .filter((record) => record.nextMaintenanceMileage != null && !record.nextMaintenanceCompleted)
-          .sort((a, b) => a.nextMaintenanceMileage - b.nextMaintenanceMileage)
+          .filter((record) => (record.nextMaintenanceMileage != null || record.nextMaintenanceDate) && !record.nextMaintenanceCompleted)
+          .sort((a, b) => {
+            const dateA = a.nextMaintenanceDate ? new Date(a.nextMaintenanceDate).getTime() : Number.POSITIVE_INFINITY;
+            const dateB = b.nextMaintenanceDate ? new Date(b.nextMaintenanceDate).getTime() : Number.POSITIVE_INFINITY;
+            if (dateA !== dateB) return dateA - dateB;
+            return (a.nextMaintenanceMileage ?? Number.POSITIVE_INFINITY) - (b.nextMaintenanceMileage ?? Number.POSITIVE_INFINITY);
+          })
           .slice(0, 4)
           .map((record) => ({
+            id: record.id,
             plate: record.motorcyclePlate,
             maintenanceType: record.maintenanceType,
             nextMaintenanceMileage: record.nextMaintenanceMileage,
+            nextMaintenanceDate: record.nextMaintenanceDate,
           }));
 
         const alerts = [
           ...soatMetas.map((record) => ({
+            id: record.id,
             kind: 'SOAT',
             plate: record.motorcyclePlate,
             date: record.expiryDate,
             meta: record.meta,
           })),
           ...tmMetas.map((record) => ({
+            id: record.id,
             kind: 'Revision T-M',
             plate: record.motorcyclePlate,
             date: record.nextReviewDate,
@@ -565,7 +528,8 @@ function Home() {
         ].filter((event) => event.dateKey && event.dateObj);
 
         setStats({
-          motorcycles: motorcycles.length,
+          motorcycles: activeMotorcycles.length,
+          archivedMotorcycles: allMotorcycles.length - activeMotorcycles.length,
           soatActive,
           soatExpired,
           tmActive,
@@ -591,146 +555,151 @@ function Home() {
 
   if (loading) {
     return (
-      <div className="module-page">
-        <PageHeaderSkeleton />
-        <StatsSkeleton />
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.1fr_1.1fr_0.9fr]">
-          <div className="surface-card p-6"><SkeletonBox className="h-56 w-full rounded-[24px]" /></div>
-          <div className="surface-card p-6"><SkeletonBox className="h-56 w-full rounded-[24px]" /></div>
-          <div className="surface-card p-6"><SkeletonBox className="h-56 w-full rounded-[24px]" /></div>
+      <div className="page">
+        <div className="space-y-3">
+          <div className="skeleton h-10 w-64" />
+          <div className="skeleton h-4 w-96 max-w-full" />
         </div>
-        <CardGridSkeleton cards={4} detailRows={2} />
+        <div className="kpi-strip">
+          {[...Array(4)].map((_, index) => (
+            <div key={index} className="kpi-item">
+              <div className="skeleton h-10 w-10 rounded-[10px]" />
+              <div className="flex-1 space-y-2">
+                <div className="skeleton h-3 w-20" />
+                <div className="skeleton h-7 w-12" />
+                <div className="skeleton h-3 w-24" />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="dashboard-top">
+          <div className="skeleton h-48 w-full rounded-[18px]" />
+          <div className="skeleton h-48 w-full rounded-[18px]" />
+        </div>
+        <div className="skeleton h-56 w-full rounded-[18px]" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="state-card">
-        <p className="mb-2 text-lg font-semibold text-red-500">Error al cargar el panel</p>
-        <p className="text-sm text-slate-400">{error}</p>
+      <div className="state-panel">
+        <div className="state-icon state-icon--red">
+          <AlertTriangle className="h-7 w-7" />
+        </div>
+        <h1 className="state-title">No se pudo cargar el panel</h1>
+        <p className="state-text">{error}</p>
       </div>
     );
   }
 
-  const soatData = [
-    { name: 'Vigentes', value: stats.soatActive, color: COLORS.active },
-    { name: 'Vencidos', value: stats.soatExpired, color: COLORS.expired },
-  ];
-
-  const tmData = [
-    { name: 'Vigentes', value: stats.tmActive, color: COLORS.active },
-    { name: 'Vencidas', value: stats.tmExpired, color: COLORS.expired },
-  ];
+  const maxTypeCount = Math.max(1, ...stats.maintenanceByType.map((item) => item.value));
+  const totalAlerts = stats.alerts.length + stats.maintenanceAlerts.length;
 
   return (
-    <div className="module-page">
-      <div className="module-hero overflow-hidden">
-        <div className="module-hero-inner">
-          <div className="space-y-4">
-            <span className="module-kicker">
-              <Sparkles className="h-4 w-4" />
-              Centro de mando
-            </span>
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight md:text-5xl">Panel de Control</h1>
-              <p className="mt-3 max-w-2xl text-sm text-slate-300 md:text-base">
-                Una vista ejecutiva de tu flota, el estado documental y el pulso de mantenimiento de MotoLog.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <span className="module-count-pill">{stats.motorcycles} motos registradas</span>
-              <span className="module-count-pill">{stats.expiringSoonCount} alertas proximas</span>
-              <span className="module-count-pill">{stats.urgentCount} criticas 7 dias</span>
-              <span className="module-count-pill">{stats.warningCount} por vencer 30 dias</span>
-            </div>
-          </div>
+    <div className="page">
+      <PageHeader
+        icon={Activity}
+        tone="forest"
+        title="Panel de Control"
+        description="Una vista clara de tu flota, tus documentos y el pulso de mantenimiento de cada moto."
+        countLabel={`${stats.motorcycles} moto${stats.motorcycles === 1 ? '' : 's'} activa${stats.motorcycles === 1 ? '' : 's'}${stats.archivedMotorcycles ? ` · ${stats.archivedMotorcycles} archivada${stats.archivedMotorcycles === 1 ? '' : 's'}` : ''}`}
+        action={(
+          <Link to="/motorcycles/new" className="btn btn-primary btn--blue">
+            <Plus className="h-4 w-4" />
+            Agregar moto
+          </Link>
+        )}
+      />
 
-          <div className="glass-panel max-w-md p-5 text-slate-800">
-            <div className="flex items-center gap-3">
-              <div className="rounded-2xl bg-slate-900 p-3 text-white dark:bg-blue-600">
-                <Activity className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-slate-800">Estado general</p>
-                <p className="text-sm text-slate-500">Resumen instantaneo de actividad</p>
-              </div>
+      <div className="kpi-strip">
+        <KpiItem
+          icon={Bike}
+          label="Motocicletas"
+          value={stats.motorcycles}
+          tone="blue"
+          helper={stats.archivedMotorcycles
+            ? `${stats.archivedMotorcycles} archivada${stats.archivedMotorcycles === 1 ? '' : 's'}`
+            : 'En tu garaje'}
+        />
+        <KpiItem icon={ShieldCheck} label="SOAT vigentes" value={stats.soatActive} tone="green" helper={`${stats.soatExpired} vencido${stats.soatExpired === 1 ? '' : 's'}`} />
+        <KpiItem icon={ClipboardCheck} label="Revisión T-M vigente" value={stats.tmActive} tone="purple" helper={`${stats.tmExpired} vencida${stats.tmExpired === 1 ? '' : 's'}`} />
+        <KpiItem icon={Wrench} label="Mantenimientos" value={stats.maintenanceCount} tone="orange" helper="Servicios documentados" />
+      </div>
+
+      <div className="dashboard-top">
+        <div className="panel">
+          <div className="panel-head">
+            <div>
+              <h2 className="panel-title">Salud documental</h2>
+              <p className="panel-subtitle">Qué porcentaje de tu flota está al día con cada documento.</p>
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-900/70">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">SOAT vigente</p>
-                <p className="mt-2 text-2xl font-bold text-green-600">{stats.soatActive}</p>
-              </div>
-              <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-900/70">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">T-M vigente</p>
-                <p className="mt-2 text-2xl font-bold text-purple-600">{stats.tmActive}</p>
-              </div>
-            </div>
+            <span className="chip chip--neutral">SOAT y RTM</span>
+          </div>
+          <div className="health-list">
+            <HealthRow label="SOAT" icon={ShieldCheck} active={stats.soatActive} expired={stats.soatExpired} />
+            <HealthRow label="Revisión técnico-mecánica" icon={ClipboardCheck} active={stats.tmActive} expired={stats.tmExpired} />
           </div>
         </div>
-      </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={Bike} label="Motocicletas" value={stats.motorcycles} color="bg-blue-500" helper="flota registrada" />
-        <StatCard icon={ShieldCheck} label="SOAT Vigentes" value={stats.soatActive} color="bg-green-500" helper={`${stats.soatExpired} vencidos`} />
-        <StatCard icon={ClipboardCheck} label="T-M Vigentes" value={stats.tmActive} color="bg-purple-500" helper={`${stats.tmExpired} vencidas`} />
-        <StatCard icon={Wrench} label="Mantenimientos" value={stats.maintenanceCount} color="bg-orange-500" helper="servicios documentados" />
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.1fr_1.1fr_0.9fr]">
-        <DonutChartCard title="Estado SOAT" data={soatData} />
-        <DonutChartCard title="Estado Revisión T-M" data={tmData} />
-        <div className="surface-card p-6">
-          <div className="flex items-center justify-between gap-3">
+        <div className="panel bars-panel">
+          <div className="panel-head">
             <div>
-              <h3 className="text-lg font-semibold text-slate-800">Alertas proximas</h3>
-              <p className="mt-1 text-sm text-slate-500">Vencimientos en 30 dias o menos</p>
-            </div>
-            <div className="rounded-2xl bg-slate-100 p-3 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-              <AlertTriangle className="h-5 w-5" />
+              <h2 className="panel-title">Mantenimientos por tipo</h2>
+              <p className="panel-subtitle">Los servicios que más registras en tus motos.</p>
             </div>
           </div>
-          <div className="mt-5 space-y-3">
-            {stats.alerts.length > 0 ? (
-              stats.alerts.map((item) => <ExpiryAlertCard key={`${item.kind}-${item.plate}-${item.date}`} item={item} />)
+          <div className="bars-list">
+            {stats.maintenanceByType.length > 0 ? (
+              stats.maintenanceByType.map((item) => (
+                <div className="bar-row" key={item.name}>
+                  <span className="bar-label" title={item.name}>{item.name}</span>
+                  <span className="bar-track">
+                    <span className="bar-fill" style={{ width: `${(item.value / maxTypeCount) * 100}%` }} />
+                  </span>
+                  <span className="bar-value">{item.value}</span>
+                </div>
+              ))
             ) : (
-              <div className="rounded-[24px] bg-slate-50 p-5 text-sm text-slate-500 dark:bg-slate-900/70">
-                No hay vencimientos cercanos. Todo va al dia.
-              </div>
+              <p className="empty-inline">Aún no hay mantenimientos registrados.</p>
             )}
           </div>
         </div>
       </div>
 
-      <div className="surface-card p-6">
-        <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="panel">
+        <div className="panel-head">
           <div>
-            <h3 className="text-lg font-semibold text-slate-800">Centro de Alertas</h3>
-            <p className="mt-1 text-sm text-slate-500">Documentos por vencer y próximos controles de mantenimiento.</p>
+            <h2 className="panel-title">Centro de alertas</h2>
+            <p className="panel-subtitle">Vencimientos documentales en los próximos 30 días y próximos controles de taller.</p>
           </div>
-          <div className="rounded-2xl bg-slate-100 p-3 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-            <AlertTriangle className="h-5 w-5" />
-          </div>
+          <span className={`chip ${totalAlerts > 0 ? 'chip--amber' : 'chip--green'}`}>
+            {totalAlerts > 0 ? `${totalAlerts} pendiente${totalAlerts === 1 ? '' : 's'}` : 'Todo al día'}
+          </span>
         </div>
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <div className="space-y-4">
-            <p className="text-sm font-semibold text-slate-700">Alertas documentales</p>
+        <div className="alerts-grid">
+          <div className="alert-group">
+            <p className="alert-group-title">
+              <AlertTriangle className="h-4 w-4 text-[var(--amber)]" />
+              Documentos
+            </p>
             {stats.alerts.length > 0 ? (
-              stats.alerts.map((item) => <ExpiryAlertCard key={`${item.kind}-${item.plate}-${item.date}`} item={item} />)
+              stats.alerts.map((item) => <DocAlertRow key={`${item.kind}-${item.plate}-${item.date}`} item={item} />)
             ) : (
-              <div className="rounded-[24px] bg-slate-50 p-5 text-sm text-slate-500 dark:bg-slate-900/70">
-                No hay documentos próximos a vencer.
-              </div>
+              <p className="empty-inline">No hay documentos próximos a vencer. Todo en orden.</p>
             )}
           </div>
-          <div className="space-y-4">
-            <p className="text-sm font-semibold text-slate-700">Próximos mantenimientos</p>
+          <div className="alert-group">
+            <p className="alert-group-title">
+              <Wrench className="h-4 w-4 text-[var(--orange)]" />
+              Mantenimiento
+            </p>
             {stats.maintenanceAlerts.length > 0 ? (
-              stats.maintenanceAlerts.map((item) => <MaintenanceAlertCard key={`${item.plate}-${item.nextMaintenanceMileage}`} item={item} />)
+              stats.maintenanceAlerts.map((item) => (
+                <MaintenanceAlertRow key={`${item.id}-${item.nextMaintenanceMileage}-${item.nextMaintenanceDate}`} item={item} />
+              ))
             ) : (
-              <div className="rounded-[24px] bg-slate-50 p-5 text-sm text-slate-500 dark:bg-slate-900/70">
-                No hay mantenimientos programados con kilometraje próximo.
-              </div>
+              <p className="empty-inline">No hay controles de mantenimiento pendientes.</p>
             )}
           </div>
         </div>
@@ -738,45 +707,52 @@ function Home() {
 
       <DashboardCalendarCard events={stats.calendarEvents} />
 
-      {stats.maintenanceByType.length > 0 && (
-        <div className="surface-card p-6">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-lg font-semibold text-slate-800">Mantenimientos por Tipo</h3>
-              <p className="mt-1 text-sm text-slate-500">Distribucion de servicios mas frecuentes</p>
-            </div>
-            <ChevronRight className="h-5 w-5 text-slate-300" />
-          </div>
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={stats.maintenanceByType} layout="vertical" margin={{ left: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis type="number" tick={{ fontSize: 12, fill: '#64748b' }} />
-              <YAxis dataKey="name" type="category" tick={{ fontSize: 12, fill: '#64748b' }} width={140} />
-              <Tooltip />
-              <Bar dataKey="value" fill="#2563eb" radius={[0, 10, 10, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-
-      <div>
-        <div className="mb-4 flex items-center justify-between gap-3">
+      <section aria-labelledby="quick-access-title">
+        <div className="mb-2.5 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-xl font-semibold text-slate-800">Acceso Rapido</h2>
-            <p className="mt-1 text-sm text-slate-500">Navega directo a los modulos principales</p>
+            <h2 id="quick-access-title" className="panel-title">Acceso rápido</h2>
+            <p className="panel-subtitle">Los módulos que usas todos los días, a un clic.</p>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:bg-slate-800 dark:text-slate-300">
-            <TimerReset className="h-3.5 w-3.5" />
-            Gestion diaria
-          </div>
+          <span className="count-pill">
+            <Gauge className="h-3.5 w-3.5" />
+            Gestión diaria
+          </span>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <QuickActionCard to="/motorcycles" icon={Bike} label="Mis Motos" description="Administra tus motocicletas" theme={MODULE_THEME.blue} />
-          <QuickActionCard to="/maintenance" icon={Wrench} label="Mantenimiento" description="Registra servicios y reparaciones" theme={MODULE_THEME.orange} />
-          <QuickActionCard to="/soat" icon={ShieldCheck} label="SOAT" description="Controla tus polizas" theme={MODULE_THEME.green} />
-          <QuickActionCard to="/technical-review" icon={ClipboardCheck} label="Revision T-M" description="Revisiones tecnico-mecanicas" theme={MODULE_THEME.purple} />
+        <div className="quick-links">
+          <Link to="/motorcycles" className="quick-link">
+            <span className="quick-link-icon quick-link-icon--blue"><Bike className="h-[18px] w-[18px]" /></span>
+            <span className="quick-link-copy">
+              <span className="quick-link-title">Mis motos</span>
+              <span className="quick-link-subtitle">Ficha y estado de cada moto</span>
+            </span>
+            <ArrowRight className="quick-link-arrow h-4 w-4" />
+          </Link>
+          <Link to="/soat" className="quick-link">
+            <span className="quick-link-icon quick-link-icon--green"><ShieldCheck className="h-[18px] w-[18px]" /></span>
+            <span className="quick-link-copy">
+              <span className="quick-link-title">SOAT</span>
+              <span className="quick-link-subtitle">Pólizas y vencimientos</span>
+            </span>
+            <ArrowRight className="quick-link-arrow h-4 w-4" />
+          </Link>
+          <Link to="/technical-review" className="quick-link">
+            <span className="quick-link-icon quick-link-icon--purple"><ClipboardCheck className="h-[18px] w-[18px]" /></span>
+            <span className="quick-link-copy">
+              <span className="quick-link-title">Revisión T-M</span>
+              <span className="quick-link-subtitle">Inspección técnico-mecánica</span>
+            </span>
+            <ArrowRight className="quick-link-arrow h-4 w-4" />
+          </Link>
+          <Link to="/maintenance" className="quick-link">
+            <span className="quick-link-icon quick-link-icon--orange"><Wrench className="h-[18px] w-[18px]" /></span>
+            <span className="quick-link-copy">
+              <span className="quick-link-title">Mantenimiento</span>
+              <span className="quick-link-subtitle">Servicios, costos y controles</span>
+            </span>
+            <ArrowRight className="quick-link-arrow h-4 w-4" />
+          </Link>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

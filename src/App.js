@@ -10,6 +10,7 @@ import { AuthProvider } from './context/AuthContext';
 // Motorcycle Components
 import MotorcycleList from './components/Motorcycles/MotorcycleList';
 import MotorcycleForm from './components/Motorcycles/MotorcycleForm';
+import MotorcycleHistory from './components/Motorcycles/MotorcycleHistory';
 
 // SOAT Components
 import SOATHistory from './components/SOAT/SOATHistory';
@@ -25,12 +26,14 @@ import MaintenanceForm from './components/Maintenance/MaintenanceForm';
 
 function AppShell() {
   return (
-    <div className="min-h-screen flex flex-col transition-colors duration-300">
+    <div className="app-shell">
       <Navbar />
-      <main className="container mx-auto flex-1 w-full px-4 py-6 md:px-5 md:py-8">
-        <Outlet />
-      </main>
-      <Footer />
+      <div className="app-main">
+        <main className="app-content">
+          <Outlet />
+        </main>
+        <Footer />
+      </div>
     </div>
   );
 }
@@ -49,6 +52,7 @@ function App() {
               <Route path="/motorcycles" element={<MotorcycleList />} />
               <Route path="/motorcycles/new" element={<MotorcycleForm />} />
               <Route path="/motorcycles/edit/:plate" element={<MotorcycleForm />} />
+              <Route path="/motorcycles/:plate/history" element={<MotorcycleHistory />} />
 
               <Route path="/soat" element={<SOATHistory />} />
               <Route path="/soat/new" element={<SOATForm />} />
