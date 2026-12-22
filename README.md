@@ -265,6 +265,7 @@ Las vistas históricas de SOAT, revisión técnico-mecánica y mantenimiento usa
 - `nextMaintenanceCompleted` indica si ese próximo control ya fue atendido.
 - Si no hay próximo kilometraje, el estado debe considerarse no programado.
 - El dashboard y los filtros de mantenimiento deben ignorar controles ya marcados como realizados.
+- Los historiales globales (SOAT, revisión T-M, mantenimiento e impuestos) ocultan por defecto los registros de motos archivadas; se pueden mostrar con el botón "Mostrar archivadas" y siguen disponibles en el historial de cada moto.
 
 ---
 

@@ -5,7 +5,7 @@ function Footer() {
   return (
     <footer className="site-footer">
       <span>
-        <strong>MotoLog</strong> · bitácora de tu moto · v1.2.1
+        <strong>MotoLog</strong> · bitácora de tu moto · v1.2.2
       </span>
       <div className="site-footer-right">
         <span className="footer-tag">

@@ -28,6 +28,7 @@ import { CardGridSkeleton, PageHeaderSkeleton } from '../ui/Skeleton';
 import { EmptyState, ErrorState, FilterChips, PageHeader } from '../ui/Primitives';
 import { getExpiryMeta } from '../../utils/expiry';
 import { formatDate } from '../../utils/format';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 
 const STATUS_STYLES = {
   expired: 'chip--red',
@@ -55,6 +56,8 @@ const MotorcycleList = () => {
   const [viewPhoto, setViewPhoto] = useState(null);
   const [documentStatus, setDocumentStatus] = useState({});
   const [viewFilter, setViewFilter] = useState('active');
+
+  useBodyScrollLock(Boolean(viewPhoto));
 
   const loadMotorcycles = async () => {
     try {
@@ -277,7 +280,7 @@ const MotorcycleList = () => {
                       ) : null}
                       {hasPhoto ? (
                         <>
-                          <img src={moto.photoUrl} alt={`${moto.brand} ${moto.model}`} />
+                          <img src={moto.photoUrl} alt={`${moto.brand} ${moto.model}`} loading="lazy" decoding="async" />
                           <button
                             type="button"
                             className="photo-view-btn"
@@ -404,7 +407,7 @@ const MotorcycleList = () => {
             >
               <X className="h-5 w-5" />
             </button>
-            <img src={viewPhoto} alt="Foto de la motocicleta" />
+            <img src={viewPhoto} alt="Foto de la motocicleta" decoding="async" />
           </div>
         </div>
       ) : null}

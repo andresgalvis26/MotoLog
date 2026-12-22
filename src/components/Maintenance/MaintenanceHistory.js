@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Archive,
   Calendar,
   DollarSign,
   Eye,
@@ -17,6 +18,7 @@ import { fetchMotorcycles } from '../../services/motorcycles';
 import Swal from 'sweetalert2';
 import { CardGridSkeleton, PageHeaderSkeleton } from '../ui/Skeleton';
 import {
+  ArchiveFilterButton,
   AttachmentPreview,
   EmptyState,
   ErrorState,
@@ -42,6 +44,7 @@ const MaintenanceHistory = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [showArchived, setShowArchived] = useState(false);
   const [preview, setPreview] = useState({ open: false, url: '', name: '' });
 
   const loadData = async () => {
@@ -102,7 +105,15 @@ const MaintenanceHistory = () => {
     });
   };
 
-  const sortedRecords = [...records].sort((a, b) => {
+  const archivedPlates = new Set(
+    motorcycles.filter((moto) => moto.isArchived).map((moto) => moto.plate)
+  );
+  const archivedRecordsCount = records.filter((record) => archivedPlates.has(record.motorcyclePlate)).length;
+  const visibleRecords = showArchived
+    ? records
+    : records.filter((record) => !archivedPlates.has(record.motorcyclePlate));
+
+  const sortedRecords = [...visibleRecords].sort((a, b) => {
     const aPriority = hasNextControl(a) && !a.nextMaintenanceCompleted ? 0 : 1;
     const bPriority = hasNextControl(b) && !b.nextMaintenanceCompleted ? 0 : 1;
     if (aPriority !== bPriority) return aPriority - bPriority;
@@ -179,14 +190,36 @@ const MaintenanceHistory = () => {
         />
       ) : (
         <>
-          <FilterChips options={FILTERS} value={filter} onChange={setFilter} tone="orange" />
+          <div className="filter-row">
+            <FilterChips options={FILTERS} value={filter} onChange={setFilter} tone="orange" />
+            <ArchiveFilterButton
+              count={archivedRecordsCount}
+              showArchived={showArchived}
+              onToggle={() => setShowArchived((value) => !value)}
+            />
+          </div>
 
           {filteredRecords.length === 0 ? (
-            <EmptyState
-              icon={Wrench}
-              title="No hay mantenimientos con este filtro"
-              description="Prueba con otro filtro para ver el resto de los registros."
-            />
+            visibleRecords.length === 0 && archivedRecordsCount > 0 ? (
+              <EmptyState
+                icon={Archive}
+                tone="orange"
+                title="No hay mantenimientos de motos activas"
+                description="Los registros de motocicletas archivadas están ocultos para no mezclarlos con la flota activa."
+                action={(
+                  <button type="button" onClick={() => setShowArchived(true)} className="btn btn-secondary">
+                    <Archive className="h-4 w-4" />
+                    Mostrar archivadas ({archivedRecordsCount})
+                  </button>
+                )}
+              />
+            ) : (
+              <EmptyState
+                icon={Wrench}
+                title="No hay mantenimientos con este filtro"
+                description="Prueba con otro filtro para ver el resto de los registros."
+              />
+            )
           ) : (
             <div className="record-grid">
               {filteredRecords.map((record) => {
@@ -207,6 +240,12 @@ const MaintenanceHistory = () => {
                             {nextScheduled ? <span className="chip chip--blue">Próximo control</span> : null}
                             {nextDone ? <span className="chip chip--green">Control realizado</span> : null}
                             {!hasNextControl(record) ? <span className="chip chip--neutral">Sin programar</span> : null}
+                            {archivedPlates.has(record.motorcyclePlate) ? (
+                              <span className="chip chip--neutral">
+                                <Archive className="h-3.5 w-3.5" />
+                                Archivada
+                              </span>
+                            ) : null}
                           </div>
                         </div>
                       </div>

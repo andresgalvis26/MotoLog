@@ -197,6 +197,7 @@ const MotorcycleHistory = () => {
           <img
             src={motorcycle.photoUrl}
             alt={`${motorcycle.brand} ${motorcycle.model}`}
+            decoding="async"
             className="h-14 w-14 rounded-[12px] border border-[var(--line)] object-cover"
           />
         ) : (

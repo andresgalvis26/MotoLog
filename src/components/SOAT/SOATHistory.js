@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Archive,
   Calendar,
   CheckCircle2,
   Eye,
@@ -16,6 +17,7 @@ import { fetchMotorcycles } from '../../services/motorcycles';
 import Swal from 'sweetalert2';
 import { CardGridSkeleton, PageHeaderSkeleton } from '../ui/Skeleton';
 import {
+  ArchiveFilterButton,
   AttachmentPreview,
   EmptyState,
   ErrorState,
@@ -55,6 +57,7 @@ const SOATHistory = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [showArchived, setShowArchived] = useState(false);
   const [preview, setPreview] = useState({ open: false, url: '', name: '' });
 
   const loadData = async () => {
@@ -138,7 +141,15 @@ const SOATHistory = () => {
     );
   }
 
-  const filteredRecords = soatRecords.filter((record) => {
+  const archivedPlates = new Set(
+    motorcycles.filter((moto) => moto.isArchived).map((moto) => moto.plate)
+  );
+  const archivedRecordsCount = soatRecords.filter((record) => archivedPlates.has(record.motorcyclePlate)).length;
+  const visibleRecords = showArchived
+    ? soatRecords
+    : soatRecords.filter((record) => !archivedPlates.has(record.motorcyclePlate));
+
+  const filteredRecords = visibleRecords.filter((record) => {
     if (statusFilter === 'all') return true;
     const meta = getExpiryMeta({ startDate: record.issueDate, endDate: record.expiryDate });
     return meta.status === statusFilter;
@@ -175,14 +186,37 @@ const SOATHistory = () => {
         />
       ) : (
         <>
-          <FilterChips options={FILTERS} value={statusFilter} onChange={setStatusFilter} tone="green" />
+          <div className="filter-row">
+            <FilterChips options={FILTERS} value={statusFilter} onChange={setStatusFilter} tone="green" />
+            <ArchiveFilterButton
+              count={archivedRecordsCount}
+              showArchived={showArchived}
+              onToggle={() => setShowArchived((value) => !value)}
+            />
+          </div>
 
           {filteredRecords.length === 0 ? (
-            <EmptyState
-              icon={ShieldCheck}
-              title="No hay registros con este filtro"
-              description="Prueba con otro estado para ver tus pólizas SOAT."
-            />
+            visibleRecords.length === 0 && archivedRecordsCount > 0 ? (
+              <EmptyState
+                icon={Archive}
+                tone="green"
+                title="No hay pólizas SOAT de motos activas"
+                description="Los registros de motocicletas archivadas están ocultos para no mezclarlos con la flota activa."
+                action={(
+                  <button type="button" onClick={() => setShowArchived(true)} className="btn btn-secondary">
+                    <Archive className="h-4 w-4" />
+                    Mostrar archivadas ({archivedRecordsCount})
+                  </button>
+                )}
+              />
+            ) : (
+              <EmptyState
+                icon={ShieldCheck}
+                tone="green"
+                title="No hay registros con este filtro"
+                description="Prueba con otro estado para ver tus pólizas SOAT."
+              />
+            )
           ) : (
             <div className="record-grid">
               {filteredRecords.map((record) => {
@@ -204,6 +238,12 @@ const SOATHistory = () => {
                               {active ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
                               {meta.label}
                             </span>
+                            {archivedPlates.has(record.motorcyclePlate) ? (
+                              <span className="chip chip--neutral">
+                                <Archive className="h-3.5 w-3.5" />
+                                Archivada
+                              </span>
+                            ) : null}
                           </div>
                         </div>
                       </div>

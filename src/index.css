@@ -104,6 +104,7 @@ body.dark {
 
 html {
   background: var(--bg);
+  scrollbar-gutter: stable;
   scrollbar-color: var(--line-strong) var(--bg);
 }
 
@@ -703,6 +704,18 @@ button {
   gap: 7px;
 }
 
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.filter-row .archive-toggle {
+  margin-left: auto;
+}
+
 .filter-chip {
   display: inline-flex;
   align-items: center;
@@ -734,6 +747,18 @@ button {
 .filter-chip--green { --chip-bg: #147a56; }
 .filter-chip--purple { --chip-bg: #5b3bc4; }
 .filter-chip--orange { --chip-bg: #c25a14; }
+
+.archive-toggle {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.archive-toggle.is-active {
+  border-style: solid;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
 
 /* ── Forms ───────────────────────────────────────────── */
 .form-shell {
@@ -2625,8 +2650,7 @@ html.dark .skeleton::after {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(5, 11, 8, 0.68);
-  backdrop-filter: blur(3px);
+  background: rgba(5, 11, 8, 0.78);
 }
 
 .modal-panel {
@@ -2703,6 +2727,8 @@ html.dark .skeleton::after {
 
 .modal-body {
   overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 16px;
   background: var(--surface-muted);
 }
@@ -3046,8 +3072,7 @@ html.dark .skeleton::after {
     inset: 0;
     z-index: 60;
     display: block;
-    background: rgba(5, 11, 8, 0.62);
-    backdrop-filter: blur(2px);
+    background: rgba(5, 11, 8, 0.72);
   }
 
   .mobile-drawer {
@@ -3565,4 +3590,136 @@ html.dark .skeleton::after {
   .moto-picker {
     grid-template-columns: 1fr;
   }
+
+  .filter-row .archive-toggle {
+    margin-left: 0;
+  }
+}
+
+/* ── Motion ──────────────────────────────────────────── */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes field-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes image-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes image-in {
+  from {
+    opacity: 0;
+    transform: scale(1.025);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes popup-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.app-content > .page {
+  animation: page-enter 280ms var(--ease-out) backwards;
+}
+
+.login-shell {
+  animation: page-enter 340ms var(--ease-out) backwards;
+}
+
+.form-shell {
+  animation: field-reveal 260ms var(--ease-out) backwards;
+}
+
+.tax-fields-panel,
+.form-warning,
+.file-card {
+  animation: field-reveal 220ms var(--ease-out) backwards;
+}
+
+.modal-backdrop {
+  animation: backdrop-in 180ms ease-out backwards;
+}
+
+.modal-panel {
+  animation: modal-in 240ms var(--ease-out) backwards;
+}
+
+.photo-lightbox-panel {
+  animation: image-pop 260ms var(--ease-out) backwards;
+}
+
+.drawer-backdrop {
+  animation: backdrop-in 180ms ease-out backwards;
+}
+
+.mobile-drawer {
+  animation: drawer-in 240ms var(--ease-out) backwards;
+}
+
+.cal-popup {
+  animation: popup-fade 150ms ease-out backwards;
+}
+
+.moto-media img,
+.moto-picker-thumb img,
+.preview-image-wrap img,
+.history-hero img {
+  animation: image-in 360ms var(--ease-out) backwards;
+}
+
+.swal2-popup.swal2-show {
+  animation: modal-in 220ms var(--ease-out) backwards !important;
 }

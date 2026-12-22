@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { AlertCircle, ExternalLink, Paperclip, RefreshCw, X } from 'lucide-react';
+import { AlertCircle, Archive, ExternalLink, Paperclip, RefreshCw, X } from 'lucide-react';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 
 export const PageHeader = ({ icon: Icon, tone = 'blue', title, description, countLabel, action }) => (
   <header className="page-header">
@@ -66,6 +67,21 @@ export const FilterChips = ({ options, value, onChange, tone = 'blue' }) => (
   </div>
 );
 
+export const ArchiveFilterButton = ({ count, showArchived, onToggle }) => {
+  if (!count) return null;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={showArchived}
+      className={`filter-chip archive-toggle ${showArchived ? 'is-active' : ''}`}
+    >
+      <Archive className="h-3.5 w-3.5" />
+      {showArchived ? 'Ocultar archivadas' : `Mostrar archivadas (${count})`}
+    </button>
+  );
+};
+
 const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg'];
 
 export const isImageAttachment = (fileUrl, fileName) => {
@@ -76,6 +92,8 @@ export const isImageAttachment = (fileUrl, fileName) => {
 };
 
 export const AttachmentPreview = ({ preview, onClose }) => {
+  useBodyScrollLock(Boolean(preview?.open));
+
   useEffect(() => {
     if (!preview?.open) return undefined;
     const handleKeyDown = (event) => {
@@ -113,7 +131,7 @@ export const AttachmentPreview = ({ preview, onClose }) => {
         <div className="modal-body">
           {isImageAttachment(preview.url, preview.name) ? (
             <div className="preview-image-wrap">
-              <img src={preview.url} alt={preview.name || 'Vista previa del archivo'} />
+              <img src={preview.url} alt={preview.name || 'Vista previa del archivo'} decoding="async" />
             </div>
           ) : (
             <div className="preview-fallback">

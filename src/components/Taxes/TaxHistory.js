@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Archive,
   Building2,
   Calendar,
   CalendarDays,
@@ -20,6 +21,7 @@ import { fetchMotorcycles } from '../../services/motorcycles';
 import Swal from 'sweetalert2';
 import { CardGridSkeleton, PageHeaderSkeleton } from '../ui/Skeleton';
 import {
+  ArchiveFilterButton,
   AttachmentPreview,
   EmptyState,
   ErrorState,
@@ -36,6 +38,7 @@ const TaxHistory = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [yearFilter, setYearFilter] = useState('all');
+  const [showArchived, setShowArchived] = useState(false);
   const [preview, setPreview] = useState({ open: false, url: '', name: '' });
 
   const closePreview = useCallback(() => {
@@ -123,7 +126,15 @@ const TaxHistory = () => {
     );
   }
 
-  const years = [...new Set(records.map((record) => Number(record.year)))]
+  const archivedPlates = new Set(
+    motorcycles.filter((moto) => moto.isArchived).map((moto) => moto.plate)
+  );
+  const archivedRecordsCount = records.filter((record) => archivedPlates.has(record.motorcyclePlate)).length;
+  const visibleRecords = showArchived
+    ? records
+    : records.filter((record) => !archivedPlates.has(record.motorcyclePlate));
+
+  const years = [...new Set(visibleRecords.map((record) => Number(record.year)))]
     .filter((year) => Number.isFinite(year))
     .sort((a, b) => b - a);
 
@@ -133,8 +144,8 @@ const TaxHistory = () => {
   ];
 
   const filteredRecords = yearFilter === 'all'
-    ? records
-    : records.filter((record) => String(record.year) === yearFilter);
+    ? visibleRecords
+    : visibleRecords.filter((record) => String(record.year) === yearFilter);
 
   const groupedByYear = filteredRecords.reduce((accumulator, record) => {
     const key = String(record.year);
@@ -183,7 +194,14 @@ const TaxHistory = () => {
         />
       ) : (
         <>
-          <FilterChips options={filterOptions} value={yearFilter} onChange={setYearFilter} tone="rose" />
+          <div className="filter-row">
+            <FilterChips options={filterOptions} value={yearFilter} onChange={setYearFilter} tone="rose" />
+            <ArchiveFilterButton
+              count={archivedRecordsCount}
+              showArchived={showArchived}
+              onToggle={() => setShowArchived((value) => !value)}
+            />
+          </div>
 
           <div className="kpi-strip">
             <div className="kpi-item">
@@ -229,18 +247,33 @@ const TaxHistory = () => {
           </div>
 
           {filteredRecords.length === 0 ? (
-            <EmptyState
-              icon={Landmark}
-              tone="rose"
-              title="No hay impuestos en este año"
-              description="Prueba con otro año o registra un nuevo impuesto."
-              action={(
-                <Link to="/taxes/new" className="btn btn-primary btn--rose">
-                  <Plus className="h-4 w-4" />
-                  Agregar impuesto
-                </Link>
-              )}
-            />
+            visibleRecords.length === 0 && archivedRecordsCount > 0 ? (
+              <EmptyState
+                icon={Archive}
+                tone="rose"
+                title="No hay impuestos de motos activas"
+                description="Los registros de motocicletas archivadas están ocultos para no mezclarlos con la flota activa."
+                action={(
+                  <button type="button" onClick={() => setShowArchived(true)} className="btn btn-secondary">
+                    <Archive className="h-4 w-4" />
+                    Mostrar archivadas ({archivedRecordsCount})
+                  </button>
+                )}
+              />
+            ) : (
+              <EmptyState
+                icon={Landmark}
+                tone="rose"
+                title="No hay impuestos en este año"
+                description="Prueba con otro año o registra un nuevo impuesto."
+                action={(
+                  <Link to="/taxes/new" className="btn btn-primary btn--rose">
+                    <Plus className="h-4 w-4" />
+                    Agregar impuesto
+                  </Link>
+                )}
+              />
+            )
           ) : (
             sortedYearKeys.map((yearKey) => {
               const yearRecords = groupedByYear[yearKey];

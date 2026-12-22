@@ -251,7 +251,7 @@ const TaxForm = () => {
                         />
                         <span className="moto-picker-thumb">
                           {moto.photoUrl ? (
-                            <img src={moto.photoUrl} alt={`${moto.brand} ${moto.model}`} />
+                            <img src={moto.photoUrl} alt={`${moto.brand} ${moto.model}`} loading="lazy" decoding="async" />
                           ) : (
                             <Bike className="h-5 w-5" />
                           )}
