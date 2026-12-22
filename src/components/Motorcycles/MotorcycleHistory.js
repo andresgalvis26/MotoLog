@@ -226,7 +226,7 @@ const MotorcycleHistory = () => {
         ) : (
           <Link to="/motorcycles" className="btn btn-secondary btn-sm">
             <ArrowLeft className="h-4 w-4" />
-            Ver en Mis motos
+            Ver en Motos
           </Link>
         )}
       </div>
@@ -238,7 +238,7 @@ const MotorcycleHistory = () => {
               <h2 className="panel-title">Historial de registros</h2>
               <p className="panel-subtitle">
                 {archived
-                  ? 'Moto archivada: su historial se conserva. Reactívala desde Mis motos para volver a la flota activa.'
+                  ? 'Moto archivada: su historial se conserva. Reactívala desde Motos para volver a la flota activa.'
                   : 'SOAT, revisiones y mantenimientos de esta moto, del más reciente al más antiguo.'}
               </p>
             </div>

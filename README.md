@@ -13,6 +13,7 @@
 |---|---|
 | **Gestión de motos** | CRUD completo: registrar, editar, listar y eliminar motocicletas con foto |
 | **Archivar motos** | Oculta una moto de la flota activa sin borrar sus documentos ni historial; se puede reactivar cuando quieras |
+| **Impuestos** | Registro anual del impuesto departamental y municipal por motocicleta, agrupado por año, con fecha de pago y comprobante en R2 |
 | **Control SOAT** | Registro de pólizas con fechas de emisión y vencimiento, alerta de expiración |
 | **Revisión técnico-mecánica** | Seguimiento de fechas de revisión y próxima revisión |
 | **Historial de mantenimiento** | Registro de tipo, kilometraje, costo, descripción y próximo control con estado pendiente/realizado |
@@ -224,6 +225,9 @@ MotoLog ya no expone el panel principal de forma pública.
 | `/maintenance` | `MaintenanceHistory` | Historial de mantenimiento |
 | `/maintenance/new` | `MaintenanceForm` | Nuevo mantenimiento |
 | `/maintenance/edit/:id` | `MaintenanceForm` | Editar mantenimiento |
+| `/taxes` | `TaxHistory` | Impuestos agrupados por año |
+| `/taxes/new` | `TaxForm` | Registrar impuestos de una moto |
+| `/taxes/edit/:id` | `TaxForm` | Editar registro de impuestos |
 
 ---
 

@@ -28,7 +28,7 @@ const MotorcycleForm = () => {
           setLoading(true);
           const data = await fetchMotorcycleByPlate(plate);
           if (data.isArchived) {
-            Swal.fire('Moto archivada', 'Reactívala desde Mis motos para editar sus datos.', 'info');
+            Swal.fire('Moto archivada', 'Reactívala desde Motos para editar sus datos.', 'info');
             navigate('/motorcycles');
             return;
           }

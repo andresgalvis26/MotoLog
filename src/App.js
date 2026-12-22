@@ -24,6 +24,10 @@ import TechnicalReviewForm from './components/TechnicalReview/TechnicalReviewFor
 import MaintenanceHistory from './components/Maintenance/MaintenanceHistory';
 import MaintenanceForm from './components/Maintenance/MaintenanceForm';
 
+// Tax Components
+import TaxHistory from './components/Taxes/TaxHistory';
+import TaxForm from './components/Taxes/TaxForm';
+
 function AppShell() {
   return (
     <div className="app-shell">
@@ -65,6 +69,10 @@ function App() {
               <Route path="/maintenance" element={<MaintenanceHistory />} />
               <Route path="/maintenance/new" element={<MaintenanceForm />} />
               <Route path="/maintenance/edit/:id" element={<MaintenanceForm />} />
+
+              <Route path="/taxes" element={<TaxHistory />} />
+              <Route path="/taxes/new" element={<TaxForm />} />
+              <Route path="/taxes/edit/:id" element={<TaxForm />} />
             </Route>
           </Route>
 

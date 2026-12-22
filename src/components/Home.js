@@ -7,6 +7,7 @@ import {
   Bike,
   ClipboardCheck,
   Gauge,
+  Landmark,
   Plus,
   ShieldCheck,
   Wrench,
@@ -722,7 +723,7 @@ function Home() {
           <Link to="/motorcycles" className="quick-link">
             <span className="quick-link-icon quick-link-icon--blue"><Bike className="h-[18px] w-[18px]" /></span>
             <span className="quick-link-copy">
-              <span className="quick-link-title">Mis motos</span>
+              <span className="quick-link-title">Motos</span>
               <span className="quick-link-subtitle">Ficha y estado de cada moto</span>
             </span>
             <ArrowRight className="quick-link-arrow h-4 w-4" />
@@ -748,6 +749,14 @@ function Home() {
             <span className="quick-link-copy">
               <span className="quick-link-title">Mantenimiento</span>
               <span className="quick-link-subtitle">Servicios, costos y controles</span>
+            </span>
+            <ArrowRight className="quick-link-arrow h-4 w-4" />
+          </Link>
+          <Link to="/taxes" className="quick-link">
+            <span className="quick-link-icon quick-link-icon--rose"><Landmark className="h-[18px] w-[18px]" /></span>
+            <span className="quick-link-copy">
+              <span className="quick-link-title">Impuestos</span>
+              <span className="quick-link-subtitle">Departamental y municipal por año</span>
             </span>
             <ArrowRight className="quick-link-arrow h-4 w-4" />
           </Link>

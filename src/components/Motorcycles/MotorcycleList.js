@@ -191,7 +191,7 @@ const MotorcycleList = () => {
   if (error) {
     return (
       <div className="page">
-        <PageHeader icon={Bike} tone="blue" title="Mis motos" description="Gestiona el garaje y el estado documental de cada motocicleta." />
+        <PageHeader icon={Bike} tone="blue" title="Motos" description="Gestiona el garaje y el estado documental de cada motocicleta." />
         <ErrorState title="No se pudieron cargar tus motos" message={error} onRetry={loadMotorcycles} />
       </div>
     );
@@ -216,7 +216,7 @@ const MotorcycleList = () => {
       <PageHeader
         icon={Bike}
         tone="blue"
-        title="Mis motos"
+        title="Motos"
         description="Cada moto con su foto, sus documentos al día y acceso directo a su historial completo."
         countLabel={`${activeCount} activa${activeCount === 1 ? '' : 's'}${archivedCount ? ` · ${archivedCount} archivada${archivedCount === 1 ? '' : 's'}` : ''}`}
         action={(

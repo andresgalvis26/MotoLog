@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   ClipboardCheck,
   Wrench,
+  Landmark,
   Moon,
   Sun,
   LogOut,
@@ -16,11 +17,12 @@ import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../context/AuthContext';
 
 const links = [
+  { to: '/taxes', label: 'Impuestos', icon: Landmark },
   { to: '/', label: 'Inicio', icon: Home },
-  { to: '/motorcycles', label: 'Mis motos', icon: Bike },
-  { to: '/soat', label: 'SOAT', icon: ShieldCheck },
-  { to: '/technical-review', label: 'Revisión T-M', icon: ClipboardCheck },
   { to: '/maintenance', label: 'Mantenimiento', icon: Wrench },
+  { to: '/motorcycles', label: 'Motos', icon: Bike },
+  { to: '/technical-review', label: 'Revisión T-M', icon: ClipboardCheck },
+  { to: '/soat', label: 'SOAT', icon: ShieldCheck },
 ];
 
 const isActivePath = (pathname, to) => (

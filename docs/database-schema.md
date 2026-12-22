@@ -18,7 +18,7 @@
 -- -------------------------------------------
 -- 1. Motocicletas
 -- -------------------------------------------
-CREATE TABLE motorcycles (
+CREATE TABLE "MotoLog_Motorcycles" (
     plate       VARCHAR(20) PRIMARY KEY,
     brand       VARCHAR(100) NOT NULL,
     model       VARCHAR(100) NOT NULL,
@@ -33,9 +33,9 @@ CREATE TABLE motorcycles (
 -- -------------------------------------------
 -- 2. SOAT
 -- -------------------------------------------
-CREATE TABLE soat_records (
+CREATE TABLE "MotoLog_SoatRecords" (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    motorcycle_plate VARCHAR(20) NOT NULL REFERENCES motorcycles(plate) ON DELETE CASCADE,
+    motorcycle_plate VARCHAR(20) NOT NULL REFERENCES "MotoLog_Motorcycles"(plate) ON DELETE CASCADE,
     issue_date       DATE NOT NULL,
     expiry_date      DATE NOT NULL,
     file_name        VARCHAR(255),
@@ -44,14 +44,14 @@ CREATE TABLE soat_records (
     updated_at       TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_soat_plate ON soat_records(motorcycle_plate);
+CREATE INDEX idx_soat_plate ON "MotoLog_SoatRecords"(motorcycle_plate);
 
 -- -------------------------------------------
 -- 3. Revisión Técnico-Mecánica
 -- -------------------------------------------
-CREATE TABLE technical_review_records (
+CREATE TABLE "MotoLog_TechnicalReviewRecords" (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    motorcycle_plate VARCHAR(20) NOT NULL REFERENCES motorcycles(plate) ON DELETE CASCADE,
+    motorcycle_plate VARCHAR(20) NOT NULL REFERENCES "MotoLog_Motorcycles"(plate) ON DELETE CASCADE,
     review_date      DATE NOT NULL,
     next_review_date DATE NOT NULL,
     file_name        VARCHAR(255),
@@ -60,14 +60,14 @@ CREATE TABLE technical_review_records (
     updated_at       TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_tm_plate ON technical_review_records(motorcycle_plate);
+CREATE INDEX idx_tm_plate ON "MotoLog_TechnicalReviewRecords"(motorcycle_plate);
 
 -- -------------------------------------------
 -- 4. Mantenimiento
 -- -------------------------------------------
-CREATE TABLE maintenance_records (
+CREATE TABLE "MotoLog_MaintenanceRecords" (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    motorcycle_plate        VARCHAR(20) NOT NULL REFERENCES motorcycles(plate) ON DELETE CASCADE,
+    motorcycle_plate        VARCHAR(20) NOT NULL REFERENCES "MotoLog_Motorcycles"(plate) ON DELETE CASCADE,
     maintenance_type        VARCHAR(100) NOT NULL,
     description             TEXT,
     mileage                 INTEGER,
@@ -82,8 +82,27 @@ CREATE TABLE maintenance_records (
     updated_at              TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_maintenance_plate ON maintenance_records(motorcycle_plate);
-CREATE INDEX idx_maintenance_type ON maintenance_records(maintenance_type);
+CREATE INDEX idx_maintenance_plate ON "MotoLog_MaintenanceRecords"(motorcycle_plate);
+CREATE INDEX idx_maintenance_type ON "MotoLog_MaintenanceRecords"(maintenance_type);
+
+-- -------------------------------------------
+-- 5. Impuestos
+-- -------------------------------------------
+CREATE TABLE "MotoLog_TaxRecords" (
+    id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    motorcycle_plate VARCHAR(20) NOT NULL REFERENCES "MotoLog_Motorcycles"(plate) ON DELETE CASCADE,
+    year             INTEGER NOT NULL CHECK (year BETWEEN 1990 AND 2100),
+    departmental_tax  NUMERIC(12,2) NOT NULL DEFAULT 0,
+    municipal_tax    NUMERIC(12,2) NOT NULL DEFAULT 0,
+    payment_date     DATE,
+    file_name        VARCHAR(255),
+    file_url         TEXT,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT "ux_MotoLog_TaxRecords_plate_year" UNIQUE (motorcycle_plate, year)
+);
+
+CREATE INDEX "ix_MotoLog_TaxRecords_year" ON "MotoLog_TaxRecords"(year);
 ```
 
 ---
@@ -108,7 +127,7 @@ CREATE INDEX idx_maintenance_type ON maintenance_records(maintenance_type);
 |---|---|
 | **¿Dónde se almacenan los archivos?** | Sistema de archivos local / AWS S3 / Cloudinary / Azure Blob Storage |
 | **¿`updated_at` se maneja con trigger o desde ASP.NET?** | Trigger en DB / Intercepción en EF Core / Manual en cada endpoint |
-| **¿Asociar motos a usuarios desde el inicio?** | Si → agregar `user_id` a `motorcycles` desde ahora / No → se agrega después con JWT |
+| **¿Asociar motos a usuarios desde el inicio?** | Si → agregar `user_id` a `MotoLog_Motorcycles` desde ahora / No → se agrega después con JWT |
 
 ---
 
@@ -164,3 +183,20 @@ CREATE INDEX idx_maintenance_type ON maintenance_records(maintenance_type);
 | `cost` | `cost` | `NUMERIC(10,2)` |
 | `fileName` | `file_name` | `VARCHAR(255)` |
 | `fileData` (base64) → `fileUrl` | `file_url` | `TEXT` |
+
+### Tax Records
+
+| Frontend | Base de Datos | Tipo |
+|---|---|---|
+| `id` | `id` | `UUID PK` |
+| `motorcyclePlate` | `motorcycle_plate` | `VARCHAR(20) FK` |
+| `year` | `year` | `INTEGER` |
+| `departmentalTax` | `departmental_tax` | `NUMERIC(12,2)` |
+| `municipalTax` | `municipal_tax` | `NUMERIC(12,2)` |
+| `paymentDate` | `payment_date` | `DATE NULL` |
+| `fileName` | `file_name` | `VARCHAR(255)` |
+| `fileUrl` (R2 key) | `file_url` | `TEXT` |
+| `createdAt` | `created_at` | `TIMESTAMPTZ` |
+| `updatedAt` | `updated_at` | `TIMESTAMPTZ` |
+
+> Convención de nombres: las tablas de MotoLog usan el prefijo `MotoLog_` (`MotoLog_Motorcycles`, `MotoLog_SoatRecords`, `MotoLog_TechnicalReviewRecords`, `MotoLog_MaintenanceRecords`, `MotoLog_TaxRecords`).
